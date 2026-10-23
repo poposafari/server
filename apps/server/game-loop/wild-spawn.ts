@@ -87,7 +87,7 @@ async function processPair(
 
   const need = max - liveCount;
 
-  const newWilds = await generateWildBatch(Number(authId), mapId, need, timeOfDay, weather);
+  const newWilds = generateWildBatch(mapId, need, timeOfDay, weather);
   if (newWilds.length === 0) return 'skipped';
 
   const stamped = await addWilds(

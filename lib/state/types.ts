@@ -38,7 +38,6 @@ export interface SafariWild {
   mud: boolean;
   balm: boolean;
   turn: number;
-  caughtCount: number;
   expiresAt?: number;
 }
 

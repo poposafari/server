@@ -1,7 +1,4 @@
 import crypto from 'crypto';
-import { and, eq, inArray } from 'drizzle-orm';
-import { db } from '../db';
-import { userPokedex } from '../schema';
 import { SafariWild, SAFARI_WILD_TTL_MIN_SEC, SAFARI_WILD_TTL_MAX_SEC } from '../state';
 import {
   TimeOfDay,
@@ -24,19 +21,17 @@ export function randomWildTtlSec(): number {
  * 사파리 맵의 wild 풀에서 count개를 롤링해 SafariWild[]를 생성.
 
  *
- * @param accountId DB 조회용 (caughtCount 프리필)
  * @param mapId 대상 사파리 맵 id
  * @param count 생성 개수
  * @param timeOfDay wild 풀 선택
  * @param weather wild 풀 선택
  */
-export async function generateWildBatch(
-  accountId: number,
+export function generateWildBatch(
   mapId: string,
   count: number,
   timeOfDay: TimeOfDay,
   weather: Weather,
-): Promise<SafariWild[]> {
+): SafariWild[] {
   if (count <= 0) return [];
 
   const targetMap = MasterData.getMap(mapId);
@@ -62,23 +57,6 @@ export async function generateWildBatch(
 
   if (selected.length === 0) return [];
 
-  const uniquePokedexIds = Array.from(new Set(selected.map((s) => s.pokedexId)));
-  const pokedexRows = uniquePokedexIds.length
-    ? await db
-        .select({
-          pokedexId: userPokedex.pokedexId,
-          caughtCount: userPokedex.caughtCount,
-        })
-        .from(userPokedex)
-        .where(
-          and(
-            eq(userPokedex.accountId, accountId),
-            inArray(userPokedex.pokedexId, uniquePokedexIds),
-          ),
-        )
-    : [];
-  const caughtCountMap = new Map(pokedexRows.map((r) => [r.pokedexId, r.caughtCount]));
-
   return selected.map(({ pokedexId, levelMin, levelMax }) => {
     const pokemonData = MasterData.getPokemon(pokedexId);
     const gender = pokemonData ? rollGender(pokemonData.rateMale, pokemonData.rateFemale) : 0;
@@ -98,7 +76,6 @@ export async function generateWildBatch(
       mud: false,
       balm: false,
       turn: 1,
-      caughtCount: caughtCountMap.get(pokedexId) ?? 0,
     };
   });
 }

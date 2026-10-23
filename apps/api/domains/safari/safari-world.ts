@@ -47,13 +47,7 @@ export async function ensureSafariBucket(
   const weather: Weather = Weather.SUNNY; // TODO: 날씨 시스템 구현 후 교체
 
   // 정책: 최초 진입 시 항상 max까지 스폰 (min은 고려하지 않음).
-  const wilds = await generateWildBatch(
-    Number(authId),
-    mapId,
-    targetMap.wild.max,
-    timeOfDay,
-    weather,
-  );
+  const wilds = generateWildBatch(mapId, targetMap.wild.max, timeOfDay, weather);
   const isS000 = mapId === S000_MAP_ID;
   const entries = wilds.map((wild) => ({
     wild,
