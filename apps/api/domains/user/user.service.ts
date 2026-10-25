@@ -86,7 +86,15 @@ export class UserService {
       throw new AppError(AppErrorMessage.USER_NOT_FOUND, 404, AppErrorCode.USER_NOT_FOUND);
     }
 
-    const { equippedCostumes, party, itemSlots, essentialItems, pokedex, pokemonBoxCount } = result;
+    const {
+      equippedCostumes,
+      party,
+      itemSlots,
+      essentialItems,
+      pokedex,
+      pokedexRewards,
+      pokemonBoxCount,
+    } = result;
     const { safariTicketRegenAt, exp, ...profileRest } = result.profile;
     const profile = { ...profileRest, trainer: userExpProgress(exp) };
     const safariTicket = computeSafariTicketState(safariTicketRegenAt, new Date());
@@ -118,6 +126,7 @@ export class UserService {
       itemSlots,
       essentialItems,
       pokedex,
+      pokedexRewards,
       pokemonBoxCount,
       visitedMaps: visitedMapIds,
       safariTicket,

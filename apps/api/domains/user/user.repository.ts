@@ -1,5 +1,12 @@
 import { db } from '@poposerver/lib/db';
-import { user, userCostume, userPokemon, userItem, userPokedex } from '@poposerver/lib/schema';
+import {
+  user,
+  userCostume,
+  userPokemon,
+  userItem,
+  userPokedex,
+  userPokedexReward,
+} from '@poposerver/lib/schema';
 import { SAFARI_TICKET_REGEN_INTERVAL_MS } from '@poposerver/lib/constants/safari-ticket';
 import { BALL_IDS } from '@poposerver/lib/constants/ball';
 import { eq, and, or, isNotNull, like, inArray, sql } from 'drizzle-orm';
@@ -149,6 +156,12 @@ export class UserRepository {
       .from(userPokedex)
       .where(eq(userPokedex.accountId, accountId));
 
+    const pokedexRewardRows = await db
+      .select({ rewardId: userPokedexReward.rewardId })
+      .from(userPokedexReward)
+      .where(eq(userPokedexReward.accountId, accountId));
+    const pokedexRewards = pokedexRewardRows.map((r) => r.rewardId);
+
     const [boxCountRow] = await db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
       .from(userPokemon)
@@ -162,6 +175,7 @@ export class UserRepository {
       itemSlots,
       essentialItems,
       pokedex,
+      pokedexRewards,
       pokemonBoxCount,
     };
   }

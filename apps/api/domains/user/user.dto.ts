@@ -55,6 +55,7 @@ export interface UserGameDataRes {
       pokedexId: string;
       caughtCount: number;
     }[];
+    pokedexRewards: string[];
     pokemonBoxCount: number;
     visitedMaps: string[];
     safariTicket: {
