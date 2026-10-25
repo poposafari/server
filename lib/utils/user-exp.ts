@@ -6,7 +6,7 @@ import { USER_EXP_MAX, userExpProgress, userLevelFromExp, utcDateString } from '
 
 const DAILY_CAPTURE_COUNT_MAX = 32_767;
 
-export type UserExpSource = 'capture' | 'quest';
+export type UserExpSource = 'capture' | 'quest' | 'pokedex';
 
 export interface UserExpGrantResult {
   gained: number;

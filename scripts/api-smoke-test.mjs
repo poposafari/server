@@ -692,6 +692,51 @@ console.log('\n--- 진화 ---');
   );
 }
 
+console.log('\n--- 도감 보상 ---');
+{
+  const me = await req('GET', '/users/me');
+  check(
+    '내 정보에 받은 도감 보상 목록',
+    Array.isArray(me.body?.data?.pokedexRewards) && me.body.data.pokedexRewards.length === 0,
+    `pokedexRewards=${JSON.stringify(me.body?.data?.pokedexRewards)}`,
+  );
+  await expectStatus(
+    '빈 rewardIds',
+    'POST',
+    '/users/me/pokedex/rewards/claim',
+    { rewardIds: [] },
+    400,
+  );
+  const unknown = await expectStatus(
+    '없는 보상 단계',
+    'POST',
+    '/users/me/pokedex/rewards/claim',
+    { rewardIds: ['gen10-25'] },
+    400,
+  );
+  check(
+    '없는 보상 단계 에러 코드',
+    unknown.body?.code === 'POKEDEX_REWARD_NOT_CLAIMABLE',
+    `code=${unknown.body?.code}`,
+  );
+  const empty = await expectStatus(
+    '보상 아이템이 빈 단계',
+    'POST',
+    '/users/me/pokedex/rewards/claim',
+    { rewardIds: ['all-10'] },
+    400,
+  );
+  check(
+    '빈 단계 에러 코드',
+    empty.body?.code === 'POKEDEX_REWARD_NOT_CLAIMABLE',
+    `code=${empty.body?.code}`,
+  );
+  check(
+    'DB: 거절된 요청은 수령 기록 없음',
+    sql(`select count(*) from user_pokedex_reward where account_id=${accountId}`) === '0',
+  );
+}
+
 console.log('\n--- 지닌 물건 ---');
 {
   await expectStatus(

@@ -187,6 +187,10 @@ class MasterDataService {
     return undefined;
   }
 
+  public getAllPokemonIds(): string[] {
+    return Array.from(this.pokemons.keys());
+  }
+
   public getMap(id: string): MapData | undefined {
     return this.maps.get(id);
   }

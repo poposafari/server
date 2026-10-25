@@ -3,6 +3,7 @@ import http from 'http';
 import { connectDB } from '@poposerver/lib/db';
 import { connectRedis, closeRedis } from '@poposerver/lib/redis';
 import { MasterData } from '@poposerver/lib/utils/master-data';
+import { initPokedexRewards } from '@poposerver/lib/constants/pokedex-reward';
 import { envConfig } from '@poposerver/lib/utils/env';
 import { logger } from '@poposerver/lib/utils/logger';
 import { registerBroadcaster } from '@poposerver/lib';
@@ -19,6 +20,7 @@ async function boot() {
     await connectDB('SERVER');
     await connectRedis('SERVER');
     await MasterData.load('SERVER');
+    initPokedexRewards();
 
     const app = buildApp();
     const server = http.createServer(app);
