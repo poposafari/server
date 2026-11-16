@@ -301,9 +301,13 @@ export class PokemonService {
     const rewards = [...rewardTotals].map(([itemId, quantity]) => ({ itemId, quantity }));
 
     await db.transaction(async (tx) => {
-      await tx
+      const deleted = await tx
         .delete(userPokemon)
-        .where(and(inArray(userPokemon.id, ids), eq(userPokemon.accountId, accountId)));
+        .where(and(inArray(userPokemon.id, ids), eq(userPokemon.accountId, accountId)))
+        .returning({ id: userPokemon.id });
+      if (deleted.length !== ids.length) {
+        throw new AppError('Pokemon not found', 404, AppErrorCode.POKEMON_NOT_FOUND);
+      }
 
       for (const reward of rewards) {
         await tx
