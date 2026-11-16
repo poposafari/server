@@ -1,0 +1,11 @@
+{
+  "rerollCost": null,
+  "starOdds": [],
+  "rewards": {
+    "1": { "exp": 0, "items": [] },
+    "2": { "exp": 0, "items": [] },
+    "3": { "exp": 0, "items": [] },
+    "4": { "exp": 0, "items": [] },
+    "5": { "exp": 0, "items": [] }
+  }
+}

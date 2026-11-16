@@ -1,0 +1,41 @@
+{
+  "rerollCost": 100,
+  "starOdds": [{ "levelMin": 1, "levelMax": 100, "percent": [40, 30, 15, 10, 5] }],
+  "rewards": {
+    "1": {
+      "exp": 50,
+      "items": [
+        { "itemId": "net-ball", "quantity": 3 },
+        { "itemId": "normal-gummi", "quantity": 1 }
+      ]
+    },
+    "2": {
+      "exp": 100,
+      "items": [
+        { "itemId": "safari-ball", "quantity": 5 },
+        { "itemId": "mud", "quantity": 2 }
+      ]
+    },
+    "3": {
+      "exp": 150,
+      "items": [
+        { "itemId": "net-ball", "quantity": 5 },
+        { "itemId": "balm", "quantity": 2 }
+      ]
+    },
+    "4": {
+      "exp": 200,
+      "items": [
+        { "itemId": "normal-gummi", "quantity": 3 },
+        { "itemId": "mud", "quantity": 4 }
+      ]
+    },
+    "5": {
+      "exp": 250,
+      "items": [
+        { "itemId": "safari-ball", "quantity": 5 },
+        { "itemId": "balm", "quantity": 5 }
+      ]
+    }
+  }
+}
