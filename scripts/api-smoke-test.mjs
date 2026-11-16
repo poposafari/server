@@ -8,7 +8,7 @@
  * 응답 상태 + DB 반영 결과를 함께 검증한다.
  * 소켓 플레이가 필요한 흐름(이동, 실시간 브로드캐스트)과 OAuth 콜백은 제외한다.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -1350,6 +1350,686 @@ if (env.RATE_LIMIT_ENABLED === 'true') {
     'S4 로그인 레이트 리밋 429',
     'RATE_LIMIT_ENABLED=false — RATE_LIMIT_ENABLED=true 로 서버를 띄우고 재실행',
   );
+}
+
+// ─────────────────── CATCH-PRO ───────────────────
+console.log('\n--- catch-pro ---');
+{
+  const TALK = '/users/me/catch-pro/talk';
+  const REROLL = '/users/me/catch-pro/reroll';
+  const DAY_MS = 86_400_000;
+  const cpRow = (id) => {
+    const out = sql(
+      `select row_to_json(t) from (select star, pokedex_id, expires_at, completed_count, completed_date from user_catch_pro where account_id=${id}) t`,
+    );
+    return out ? JSON.parse(out) : null;
+  };
+  const cpRows = (id) => Number(sql(`select count(*) from user_catch_pro where account_id=${id}`));
+  const cpAudit = (id, action) =>
+    Number(sql(`select count(*) from audit_log where account_id=${id} and action='${action}'`));
+  const cpSetMoney = (id, value) => sql(`update "user" set money=${value} where account_id=${id}`);
+  const cpCharacter = async (suffix) => {
+    const a = await signup(suffix);
+    const nick = suffix.toUpperCase() + Date.now().toString().slice(-8);
+    await req('POST', '/users', { nickname: nick, gender: 'male', costume });
+    return a;
+  };
+  const utcDay = (offsetDays) =>
+    new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+  const COMPLETE = '/users/me/catch-pro/complete';
+  const SELL = '/users/me/pokemons/sell';
+  const cpStar1 = {
+    exp: 50,
+    items: [
+      { itemId: 'net-ball', quantity: 3 },
+      { itemId: 'normal-gummi', quantity: 1 },
+    ],
+  };
+  let cpGrid = 0;
+  const cpGive = (acc, pokedexId, opts = {}) => {
+    const party = opts.partySlot ?? null;
+    const box = party === null ? 1 : 'null';
+    const grid = party === null ? cpGrid++ : 'null';
+    const held = opts.heldItemId ? `'${opts.heldItemId}'` : 'null';
+    return Number(
+      sql(
+        `with ins as (insert into user_pokemon (account_id, pokedex_id, level, gender, is_shiny, ability_id, nature_id, ball_id, caught_location, held_item_id, party_slot, box_number, grid_number) values (${acc}, '${pokedexId}', ${opts.level ?? 1}, 0, ${opts.isShiny ?? false}, 'x', 'x', 1, 's001', ${held}, ${party ?? 'null'}, ${box}, ${grid}) returning id) select id from ins`,
+      ),
+    );
+  };
+  const cpPokemonRows = (pokemonId) =>
+    Number(sql(`select count(*) from user_pokemon where id=${pokemonId}`));
+  const cpParty = (acc) =>
+    sql(
+      `select coalesce(string_agg(id::text||':'||party_slot, ',' order by party_slot), '') from user_pokemon where account_id=${acc} and party_slot is not null`,
+    );
+  const cpSetQuest = (acc, pokedexId, count = 0, date = utcDay(0)) =>
+    sql(
+      `update user_catch_pro set star=1, pokedex_id='${pokedexId}', expires_at=now() + interval '1 day', completed_count=${count}, completed_date='${date}' where account_id=${acc}`,
+    );
+  const cpUserExp = (acc) => Number(sql(`select exp from "user" where account_id=${acc}`));
+  const cpBag = (acc) =>
+    Object.fromEntries(
+      sql(
+        `select coalesce(string_agg(item_id||'='||quantity, ','), '') from user_item where account_id=${acc}`,
+      )
+        .split(',')
+        .filter(Boolean)
+        .map((kv) => kv.split('='))
+        .map(([k, v]) => [k, Number(v)]),
+    );
+  const cpBagDiff = (before, after) => {
+    const diff = {};
+    for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+      const d = (after[k] ?? 0) - (before[k] ?? 0);
+      if (d !== 0) diff[k] = d;
+    }
+    return diff;
+  };
+  const cpWantDiff = (...items) => {
+    const diff = {};
+    for (const it of items) if (it) diff[it.itemId] = (diff[it.itemId] ?? 0) + it.quantity;
+    return diff;
+  };
+  const sameDiff = (a, b) =>
+    JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  const cpLastDetail = (acc, action) => {
+    const out = sql(
+      `select detail::text from audit_log where account_id=${acc} and action='${action}' order by id desc limit 1`,
+    );
+    return out ? JSON.parse(out) : {};
+  };
+  const cpIsStar1Item = (item) =>
+    !!item && cpStar1.items.some((i) => i.itemId === item.itemId && i.quantity === item.quantity);
+  const cpHoldDeleted = async (pokemonId, seconds) => {
+    const holder = spawn(
+      'docker',
+      [
+        ...DB,
+        `begin; delete from user_pokemon where id=${pokemonId}; select pg_sleep(${seconds}); commit;`,
+      ],
+      { stdio: 'ignore' },
+    );
+    const finished = new Promise((done) => holder.on('close', done));
+    const held = await waitFor(
+      () =>
+        Number(
+          sql(
+            `select count(*) from pg_stat_activity where pid <> pg_backend_pid() and state = 'active' and query like '%pg_sleep%'`,
+          ),
+        ) > 0,
+      5000,
+    );
+    return { held: !!held, finished };
+  };
+
+  const ghost = await signup('cx');
+  const noCharacter = await req('POST', TALK);
+  check(
+    'CATCH-PRO 캐릭터 없는 계정 talk → 404 USER_NOT_FOUND',
+    noCharacter.status === 404 &&
+      noCharacter.body?.code === 'USER_NOT_FOUND' &&
+      cpRows(ghost.id) === 0,
+    `status=${noCharacter.status} code=${noCharacter.body?.code} rows=${cpRows(ghost.id)}`,
+  );
+
+  const a = await cpCharacter('cp');
+  const cpCookie = cookie;
+  const id = a.id;
+
+  const noAuth = await req('POST', TALK, undefined, { noCookie: true });
+  check('CATCH-PRO 쿠키 없이 talk 401', noAuth.status === 401, `status=${noAuth.status}`);
+
+  const first = await req('POST', TALK);
+  const q1 = first.body?.data?.quest;
+  if (first.body?.data?.state === 'unavailable') {
+    recordSkip('CATCH-PRO 구역', 'catch-pro 데이터가 비어 있음 (dev 데이터가 아님)');
+  } else {
+    check(
+      'CATCH-PRO talk 첫 대화 → assigned',
+      first.status === 200 &&
+        first.body?.success === true &&
+        first.body.data.state === 'assigned' &&
+        first.body.data.expired === false,
+      `status=${first.status} state=${first.body?.data?.state} expired=${first.body?.data?.expired}`,
+    );
+    check(
+      'CATCH-PRO Lv1은 1성만 열림',
+      q1?.star === 1 && typeof q1?.pokedexId === 'string',
+      `quest=${JSON.stringify(q1)}`,
+    );
+    check(
+      'CATCH-PRO talk 응답 completedToday 0 / dailyLimit 5 / rerollCost',
+      first.body.data.completedToday === 0 &&
+        first.body.data.dailyLimit === 5 &&
+        Number.isInteger(first.body.data.rerollCost),
+      `completedToday=${first.body.data.completedToday} dailyLimit=${first.body.data.dailyLimit} rerollCost=${first.body.data.rerollCost}`,
+    );
+    const row1 = cpRow(id);
+    check(
+      'DB: user_catch_pro 행 1개, 응답과 같은 별·종',
+      cpRows(id) === 1 && row1?.star === q1.star && row1?.pokedex_id === q1.pokedexId,
+      `row=${JSON.stringify(row1)}`,
+    );
+    const dbRemain = new Date(row1.expires_at).getTime() - Date.now();
+    check(
+      'DB: expires_at = 받은 시각 + 24시간, 응답 remainingMs 일치',
+      dbRemain > DAY_MS - 10_000 &&
+        dbRemain <= DAY_MS &&
+        q1.remainingMs > DAY_MS - 10_000 &&
+        q1.remainingMs <= DAY_MS &&
+        new Date(q1.expiresAt).getTime() === new Date(row1.expires_at).getTime(),
+      `dbRemain=${dbRemain} remainingMs=${q1.remainingMs} expiresAt=${q1.expiresAt}`,
+    );
+    check('DB: audit CATCH_PRO_ASSIGN 1건', cpAudit(id, 'CATCH_PRO_ASSIGN') === 1);
+
+    const again = await req('POST', TALK);
+    check(
+      'CATCH-PRO talk 다시 → active, 같은 종',
+      again.status === 200 &&
+        again.body?.data?.state === 'active' &&
+        again.body.data.quest?.pokedexId === q1.pokedexId &&
+        again.body.data.quest.remainingMs <= q1.remainingMs,
+      `state=${again.body?.data?.state} pokedexId=${again.body?.data?.quest?.pokedexId} want=${q1.pokedexId}`,
+    );
+    check(
+      'DB: 다시 말해도 행 1개, ASSIGN audit 1건',
+      cpRows(id) === 1 && cpAudit(id, 'CATCH_PRO_ASSIGN') === 1,
+    );
+
+    const b = await cpCharacter('cq');
+    const burst = await Promise.all(Array.from({ length: 5 }, () => req('POST', TALK)));
+    const states = burst.map((r) => r.body?.data?.state);
+    const ids = new Set(burst.map((r) => r.body?.data?.quest?.pokedexId));
+    check(
+      'CATCH-PRO talk 5개 동시 → 전부 200, 같은 종',
+      burst.every((r) => r.status === 200) && ids.size === 1 && !ids.has(undefined),
+      `statuses=${burst.map((r) => r.status)} ids=${[...ids]}`,
+    );
+    check(
+      'CATCH-PRO talk 5개 동시 → assigned 1개 + active 4개',
+      states.filter((x) => x === 'assigned').length === 1 &&
+        states.filter((x) => x === 'active').length === 4,
+      `states=${states}`,
+    );
+    check(
+      'DB: 동시 talk 뒤 행 1개, ASSIGN audit 1건',
+      cpRows(b.id) === 1 && cpAudit(b.id, 'CATCH_PRO_ASSIGN') === 1,
+      `rows=${cpRows(b.id)} assign=${cpAudit(b.id, 'CATCH_PRO_ASSIGN')}`,
+    );
+
+    cookie = cpCookie;
+    cpSetMoney(id, 0);
+    const before = cpRow(id);
+    const broke = await req('POST', REROLL);
+    const after = cpRow(id);
+    check(
+      'CATCH-PRO 돈 0에서 reroll → 400 INSUFFICIENT_MONEY',
+      broke.status === 400 && broke.body?.code === 'INSUFFICIENT_MONEY',
+      `status=${broke.status} code=${broke.body?.code}`,
+    );
+    check(
+      'DB: 돈 부족 reroll은 의뢰·돈·audit 그대로',
+      after?.pokedex_id === before.pokedex_id &&
+        after?.star === before.star &&
+        after?.expires_at === before.expires_at &&
+        money(id) === '0' &&
+        cpAudit(id, 'CATCH_PRO_REROLL') === 0,
+      `before=${JSON.stringify(before)} after=${JSON.stringify(after)} money=${money(id)}`,
+    );
+
+    cpSetMoney(id, 100);
+    const paid = await req('POST', REROLL);
+    const rerolled = cpRow(id);
+    check(
+      'CATCH-PRO 돈 100에서 reroll → 200, money 0',
+      paid.status === 200 &&
+        paid.body?.success === true &&
+        paid.body.data.money === 0 &&
+        paid.body.data.rerollCost === 100,
+      `status=${paid.status} data=${JSON.stringify(paid.body?.data)}`,
+    );
+    check(
+      'CATCH-PRO reroll → 종이 바뀌고 마감이 앞으로 감',
+      paid.body?.data?.quest?.pokedexId !== before.pokedex_id &&
+        rerolled?.pokedex_id === paid.body?.data?.quest?.pokedexId &&
+        new Date(rerolled.expires_at).getTime() > new Date(before.expires_at).getTime(),
+      `before=${before.pokedex_id}/${before.expires_at} after=${rerolled?.pokedex_id}/${rerolled?.expires_at}`,
+    );
+    check(
+      'DB: reroll 뒤 돈 0, audit CATCH_PRO_REROLL 1건',
+      money(id) === '0' && cpAudit(id, 'CATCH_PRO_REROLL') === 1,
+      `money=${money(id)} reroll=${cpAudit(id, 'CATCH_PRO_REROLL')}`,
+    );
+
+    cpSetMoney(id, 100);
+    const race = await Promise.all([req('POST', REROLL), req('POST', REROLL)]);
+    const won = race.filter((r) => r.status === 200);
+    const lost = race.filter((r) => r.status !== 200);
+    check(
+      'CATCH-PRO reroll 2개 동시 → 200 정확히 1개, 나머지 400 INSUFFICIENT_MONEY',
+      won.length === 1 && lost.length === 1 && lost[0].body?.code === 'INSUFFICIENT_MONEY',
+      `statuses=${race.map((r) => r.status)} codes=${race.map((r) => r.body?.code)}`,
+    );
+    check(
+      'DB: 동시 reroll 뒤 돈 0, REROLL audit 총 2건',
+      money(id) === '0' && cpAudit(id, 'CATCH_PRO_REROLL') === 2,
+      `money=${money(id)} reroll=${cpAudit(id, 'CATCH_PRO_REROLL')}`,
+    );
+
+    cpSetMoney(id, 100);
+    sql(
+      `update user_catch_pro set expires_at = now() - interval '1 second' where account_id=${id}`,
+    );
+    const late = await req('POST', REROLL);
+    check(
+      '마감 지난 의뢰 reroll → 409 CATCH_PRO_EXPIRED',
+      late.status === 409 && late.body?.code === 'CATCH_PRO_EXPIRED',
+      `status=${late.status} code=${late.body?.code}`,
+    );
+    check('DB: 마감 지난 reroll은 돈을 안 뺌', money(id) === '100', `money=${money(id)}`);
+    const renewed = await req('POST', TALK);
+    check(
+      'CATCH-PRO 마감 뒤 talk → 새 의뢰 assigned, expired true',
+      renewed.status === 200 &&
+        renewed.body?.data?.state === 'assigned' &&
+        renewed.body.data.expired === true &&
+        renewed.body.data.quest?.remainingMs > DAY_MS - 10_000,
+      `state=${renewed.body?.data?.state} expired=${renewed.body?.data?.expired}`,
+    );
+    check(
+      'DB: 만료 audit CATCH_PRO_EXPIRE 1건, 새 마감 앞으로',
+      cpAudit(id, 'CATCH_PRO_EXPIRE') === 1 &&
+        new Date(cpRow(id).expires_at).getTime() > Date.now(),
+    );
+
+    const assignedBefore = cpAudit(id, 'CATCH_PRO_ASSIGN');
+    sql(
+      `update user_catch_pro set expires_at = now() - interval '1 second' where account_id=${id}`,
+    );
+    const lateBurst = await Promise.all(Array.from({ length: 5 }, () => req('POST', TALK)));
+    const lateStates = lateBurst.map((r) => r.body?.data?.state);
+    const lateIds = new Set(lateBurst.map((r) => r.body?.data?.quest?.pokedexId));
+    check(
+      'CATCH-PRO 만료 행에 talk 5개 동시 → assigned 1개 + active 4개, 같은 종',
+      lateBurst.every((r) => r.status === 200) &&
+        lateStates.filter((x) => x === 'assigned').length === 1 &&
+        lateStates.filter((x) => x === 'active').length === 4 &&
+        lateIds.size === 1,
+      `states=${lateStates} ids=${[...lateIds]}`,
+    );
+    check(
+      'DB: 만료 행 동시 talk 뒤 EXPIRE audit 총 2건, ASSIGN audit +1건',
+      cpAudit(id, 'CATCH_PRO_EXPIRE') === 2 &&
+        cpAudit(id, 'CATCH_PRO_ASSIGN') === assignedBefore + 1,
+      `expire=${cpAudit(id, 'CATCH_PRO_EXPIRE')} assign=${cpAudit(id, 'CATCH_PRO_ASSIGN')} before=${assignedBefore}`,
+    );
+
+    sql(
+      `update user_catch_pro set star=null, pokedex_id=null, expires_at=null, completed_count=5, completed_date='${utcDay(0)}' where account_id=${id}`,
+    );
+    const idle = await req('POST', REROLL);
+    check(
+      'CATCH-PRO 의뢰 없을 때 reroll → 409 CATCH_PRO_NOT_ACTIVE',
+      idle.status === 409 && idle.body?.code === 'CATCH_PRO_NOT_ACTIVE',
+      `status=${idle.status} code=${idle.body?.code}`,
+    );
+    const done = await req('POST', TALK);
+    check(
+      'CATCH-PRO 오늘 5번 완료 → dailyDone, 새 의뢰 없음',
+      done.status === 200 &&
+        done.body?.data?.state === 'dailyDone' &&
+        done.body.data.quest === null &&
+        done.body.data.completedToday === 5 &&
+        done.body.data.rerollCost === null,
+      `state=${done.body?.data?.state} completedToday=${done.body?.data?.completedToday}`,
+    );
+    check('DB: dailyDone이면 의뢰 행이 비어 있음', cpRow(id)?.star === null);
+    sql(`update user_catch_pro set completed_date='${utcDay(-1)}' where account_id=${id}`);
+    const nextDay = await req('POST', TALK);
+    check(
+      'CATCH-PRO 완료 날짜가 어제 → 다시 assigned, completedToday 0',
+      nextDay.status === 200 &&
+        nextDay.body?.data?.state === 'assigned' &&
+        nextDay.body.data.completedToday === 0,
+      `state=${nextDay.body?.data?.state} completedToday=${nextDay.body?.data?.completedToday}`,
+    );
+
+    const c = await cpCharacter('cr');
+    const crId = c.id;
+    const noQuest = await req('POST', COMPLETE, { pokemonId: 1 });
+    check(
+      'CATCH-PRO 의뢰 없을 때 complete → 409 CATCH_PRO_NOT_ACTIVE',
+      noQuest.status === 409 && noQuest.body?.code === 'CATCH_PRO_NOT_ACTIVE' && cpRows(crId) === 0,
+      `status=${noQuest.status} code=${noQuest.body?.code} rows=${cpRows(crId)}`,
+    );
+    const crTalk = await req('POST', TALK);
+    const species = crTalk.body?.data?.quest?.pokedexId;
+    const other = species === '0001' ? '0004' : '0001';
+
+    const badBodies = await Promise.all(
+      [{}, { pokemonId: 0 }, { pokemonId: 1.5 }, { pokemonId: '7' }].map((b) =>
+        req('POST', COMPLETE, b),
+      ),
+    );
+    check(
+      'CATCH-PRO complete body 검증 → 400 DTO_INVALID',
+      badBodies.every((r) => r.status === 400 && r.body?.code === 'DTO_INVALID'),
+      `statuses=${badBodies.map((r) => r.status)} codes=${badBodies.map((r) => r.body?.code)}`,
+    );
+
+    const wrongId = cpGive(crId, other);
+    const wrong = await req('POST', COMPLETE, { pokemonId: wrongId });
+    check(
+      'CATCH-PRO 다른 종으로 complete → 400 CATCH_PRO_WRONG_POKEMON',
+      wrong.status === 400 && wrong.body?.code === 'CATCH_PRO_WRONG_POKEMON',
+      `status=${wrong.status} code=${wrong.body?.code}`,
+    );
+    const missing = await req('POST', COMPLETE, { pokemonId: 2147483647 });
+    check(
+      'CATCH-PRO 없는 포켓몬 id로 complete → 404 POKEMON_NOT_FOUND',
+      missing.status === 404 && missing.body?.code === 'POKEMON_NOT_FOUND',
+      `status=${missing.status} code=${missing.body?.code}`,
+    );
+    const foreignId = cpGive(id, species);
+    const foreign = await req('POST', COMPLETE, { pokemonId: foreignId });
+    check(
+      'CATCH-PRO 남의 포켓몬으로 complete → 404 POKEMON_NOT_FOUND, 남의 포켓몬 그대로',
+      foreign.status === 404 &&
+        foreign.body?.code === 'POKEMON_NOT_FOUND' &&
+        cpPokemonRows(foreignId) === 1,
+      `status=${foreign.status} code=${foreign.body?.code} rows=${cpPokemonRows(foreignId)}`,
+    );
+    const afterRejects = cpRow(crId);
+    check(
+      'DB: 거절된 complete는 포켓몬·의뢰·완료 횟수·audit 그대로',
+      cpPokemonRows(wrongId) === 1 &&
+        afterRejects?.pokedex_id === species &&
+        afterRejects?.completed_count === 0 &&
+        cpAudit(crId, 'CATCH_PRO_COMPLETE') === 0,
+      `row=${JSON.stringify(afterRejects)}`,
+    );
+
+    sql(`delete from user_pokemon where account_id=${crId}`);
+    const p0 = cpGive(crId, other, { partySlot: 0 });
+    const p1 = cpGive(crId, species, {
+      partySlot: 1,
+      heldItemId: 'mud',
+      isShiny: true,
+      level: 7,
+    });
+    const p2 = cpGive(crId, other, { partySlot: 2 });
+    sql(
+      `insert into user_pokedex (account_id, pokedex_id, caught_count) values (${crId}, '${species}', 3) on conflict (account_id, pokedex_id) do update set caught_count=3`,
+    );
+    const bag1 = cpBag(crId);
+    const exp1 = cpUserExp(crId);
+    const handed = await req('POST', COMPLETE, { pokemonId: p1 });
+    const h = handed.body?.data;
+    check(
+      'CATCH-PRO 파티 가운데 칸 의뢰 종 complete → 200, 별·종·지닌 물건·횟수',
+      handed.status === 200 &&
+        handed.body?.success === true &&
+        h?.star === 1 &&
+        h?.pokedexId === species &&
+        h?.returnedHeldItemId === 'mud' &&
+        h?.completedToday === 1 &&
+        h?.dailyLimit === 5,
+      `status=${handed.status} data=${JSON.stringify(h)}`,
+    );
+    check(
+      'CATCH-PRO complete 응답 reward: 경험치는 1성 값, 아이템은 1성 목록 중 하나',
+      h?.reward?.exp === cpStar1.exp && cpIsStar1Item(h?.reward?.item),
+      `reward=${JSON.stringify(h?.reward)}`,
+    );
+    check(
+      'DB: 건넨 포켓몬 삭제, 파티 칸이 0·1로 이어짐',
+      cpPokemonRows(p1) === 0 && cpParty(crId) === `${p0}:0,${p2}:1`,
+      `p1rows=${cpPokemonRows(p1)} party=${cpParty(crId)}`,
+    );
+    const diff1 = cpBagDiff(bag1, cpBag(crId));
+    const mudWant = 1 + (h?.reward?.item?.itemId === 'mud' ? h.reward.item.quantity : 0);
+    check(
+      'DB: 지닌 물건 mud가 가방으로 돌아옴 (보상이 mud면 그만큼 더)',
+      (diff1.mud ?? 0) === mudWant,
+      `mud diff=${diff1.mud} want=${mudWant}`,
+    );
+    check(
+      'DB: 가방 변화 = 보상 아이템 + 돌아온 mud 한 번분',
+      sameDiff(diff1, cpWantDiff(h?.reward?.item, { itemId: 'mud', quantity: 1 })),
+      `diff=${JSON.stringify(diff1)} reward=${JSON.stringify(h?.reward?.item)}`,
+    );
+    check(
+      'CATCH-PRO complete 응답 items = 바뀐 아이템의 DB 최종 수량',
+      Array.isArray(h?.items) &&
+        h.items.length === Object.keys(diff1).length &&
+        h.items.every((i) => Number(qty(crId, i.itemId)) === i.quantity),
+      `items=${JSON.stringify(h?.items)}`,
+    );
+    check(
+      'DB: 트레이너 경험치 +보상, 응답 userExp.gained 일치',
+      cpUserExp(crId) === exp1 + cpStar1.exp && h?.userExp?.gained === cpStar1.exp,
+      `exp ${exp1} → ${cpUserExp(crId)} userExp=${JSON.stringify(h?.userExp)}`,
+    );
+    const rowDone = cpRow(crId);
+    check(
+      'DB: 의뢰 비움, completed_count 1, completed_date 오늘',
+      rowDone?.star === null &&
+        rowDone?.pokedex_id === null &&
+        rowDone?.expires_at === null &&
+        rowDone?.completed_count === 1 &&
+        rowDone?.completed_date === utcDay(0),
+      `row=${JSON.stringify(rowDone)}`,
+    );
+    check(
+      '도감 caught_count는 건네도 그대로',
+      sql(
+        `select caught_count from user_pokedex where account_id=${crId} and pokedex_id='${species}'`,
+      ) === '3',
+    );
+    const completeAudit = cpLastDetail(crId, 'CATCH_PRO_COMPLETE');
+    check(
+      'DB: audit CATCH_PRO_COMPLETE 1건, 포켓몬·보상 기록',
+      cpAudit(crId, 'CATCH_PRO_COMPLETE') === 1 &&
+        completeAudit.star === 1 &&
+        completeAudit.pokedexId === species &&
+        completeAudit.userPokemonId === p1 &&
+        completeAudit.isShiny === true &&
+        completeAudit.level === 7 &&
+        completeAudit.partySlot === 1 &&
+        completeAudit.heldItemId === 'mud' &&
+        completeAudit.expGained === cpStar1.exp &&
+        completeAudit.completedToday === 1 &&
+        completeAudit.reward?.exp === cpStar1.exp &&
+        JSON.stringify(completeAudit.reward?.item) === JSON.stringify(h?.reward?.item),
+      `detail=${JSON.stringify(completeAudit)}`,
+    );
+
+    const talk2 = await req('POST', TALK);
+    const species2 = talk2.body?.data?.quest?.pokedexId;
+    sql(`delete from user_pokemon where account_id=${crId}`);
+    const solo = cpGive(crId, species2, { partySlot: 0 });
+    const bag2 = cpBag(crId);
+    const soloDone = await req('POST', COMPLETE, { pokemonId: solo });
+    check(
+      'CATCH-PRO 파티에 의뢰 종 1마리뿐일 때 0번 complete → 200, 파티 0마리',
+      soloDone.status === 200 &&
+        soloDone.body?.data?.returnedHeldItemId === null &&
+        cpParty(crId) === '' &&
+        cpPokemonRows(solo) === 0 &&
+        soloDone.body?.data?.completedToday === 2,
+      `status=${soloDone.status} party='${cpParty(crId)}' data=${JSON.stringify(soloDone.body?.data)}`,
+    );
+    check(
+      'DB: 지닌 물건 없으면 가방 변화는 보상 아이템뿐',
+      sameDiff(cpBagDiff(bag2, cpBag(crId)), cpWantDiff(soloDone.body?.data?.reward?.item)),
+      `diff=${JSON.stringify(cpBagDiff(bag2, cpBag(crId)))}`,
+    );
+
+    const talk3 = await req('POST', TALK);
+    const species3 = talk3.body?.data?.quest?.pokedexId;
+    const twin = cpGive(crId, species3);
+    const bag3 = cpBag(crId);
+    const exp3 = cpUserExp(crId);
+    const auditBefore3 = cpAudit(crId, 'CATCH_PRO_COMPLETE');
+    const dup = await Promise.all([
+      req('POST', COMPLETE, { pokemonId: twin }),
+      req('POST', COMPLETE, { pokemonId: twin }),
+    ]);
+    const dupWon = dup.filter((r) => r.status === 200);
+    const dupLost = dup.filter((r) => r.status !== 200);
+    check(
+      'CATCH-PRO 같은 포켓몬 complete 2개 동시 → 200 정확히 1개, 나머지 409 CATCH_PRO_NOT_ACTIVE',
+      dupWon.length === 1 &&
+        dupLost.length === 1 &&
+        dupLost[0].status === 409 &&
+        dupLost[0].body?.code === 'CATCH_PRO_NOT_ACTIVE',
+      `statuses=${dup.map((r) => r.status)} codes=${dup.map((r) => r.body?.code)}`,
+    );
+    check(
+      'DB: 동시 complete 뒤 보상·경험치·횟수·audit 모두 한 번분',
+      cpPokemonRows(twin) === 0 &&
+        sameDiff(cpBagDiff(bag3, cpBag(crId)), cpWantDiff(dupWon[0]?.body?.data?.reward?.item)) &&
+        cpUserExp(crId) === exp3 + cpStar1.exp &&
+        cpRow(crId)?.completed_count === 3 &&
+        cpAudit(crId, 'CATCH_PRO_COMPLETE') === auditBefore3 + 1,
+      `diff=${JSON.stringify(cpBagDiff(bag3, cpBag(crId)))} exp ${exp3} → ${cpUserExp(crId)} count=${cpRow(crId)?.completed_count}`,
+    );
+
+    const ROUNDS = 8;
+    const raceProblems = [];
+    let completeWins = 0;
+    let sellWins = 0;
+    for (let round = 1; round <= ROUNDS; round += 1) {
+      cpSetQuest(crId, species3);
+      const boxed = cpGive(crId, species3);
+      const bagR = cpBag(crId);
+      const expR = cpUserExp(crId);
+      const completeAuditR = cpAudit(crId, 'CATCH_PRO_COMPLETE');
+      const sellAuditR = cpAudit(crId, 'POKEMON_SELL');
+      const [cr, sr] = await Promise.all([
+        req('POST', COMPLETE, { pokemonId: boxed }),
+        new Promise((wait) => setTimeout(wait, (round - 1) * 4)).then(() =>
+          req('POST', SELL, { ids: [boxed] }),
+        ),
+      ]);
+      const completeOk = cr.status === 200;
+      const sellOk = sr.status === 200;
+      if (completeOk) completeWins += 1;
+      if (sellOk) sellWins += 1;
+      const wantDiff = completeOk
+        ? cpWantDiff(cr.body?.data?.reward?.item)
+        : cpWantDiff(...(sr.body?.data?.rewards ?? []));
+      const loser = completeOk ? sr : cr;
+      const problems = [];
+      if (completeOk === sellOk) problems.push(`2xx ${completeOk ? 2 : 0}개`);
+      if (cpPokemonRows(boxed) !== 0) problems.push('포켓몬 남음');
+      if (loser.status !== 404 || loser.body?.code !== 'POKEMON_NOT_FOUND') {
+        problems.push(`진 쪽 ${loser.status}/${loser.body?.code}`);
+      }
+      if (!sameDiff(cpBagDiff(bagR, cpBag(crId)), wantDiff)) problems.push('가방 변화 불일치');
+      if (cpUserExp(crId) !== expR + (completeOk ? cpStar1.exp : 0)) problems.push('경험치 불일치');
+      if (cpAudit(crId, 'CATCH_PRO_COMPLETE') !== completeAuditR + (completeOk ? 1 : 0)) {
+        problems.push('COMPLETE audit 불일치');
+      }
+      if (cpAudit(crId, 'POKEMON_SELL') !== sellAuditR + (sellOk ? 1 : 0)) {
+        problems.push('SELL audit 불일치');
+      }
+      if (problems.length) raceProblems.push(`#${round} ${problems.join(', ')}`);
+    }
+    check(
+      `CATCH-PRO complete + 판매 동시 ${ROUNDS}회 → 매번 2xx 정확히 1개, 포켓몬 0개, 보상 한 번`,
+      raceProblems.length === 0,
+      `complete 승 ${completeWins} / 판매 승 ${sellWins} ${raceProblems.join(' | ')}`,
+    );
+
+    cpSetQuest(crId, species3);
+    const heldSell = cpGive(crId, species3);
+    const bagHeldSell = cpBag(crId);
+    const sellAuditHeld = cpAudit(crId, 'POKEMON_SELL');
+    const holdSell = await cpHoldDeleted(heldSell, 2);
+    const lateSell = await req('POST', SELL, { ids: [heldSell] });
+    await holdSell.finished;
+    check(
+      '판매: 다른 트랜잭션이 먼저 지운 포켓몬 → 404 POKEMON_NOT_FOUND, 사탕·audit 안 늘어남',
+      holdSell.held &&
+        lateSell.status === 404 &&
+        lateSell.body?.code === 'POKEMON_NOT_FOUND' &&
+        sameDiff(cpBagDiff(bagHeldSell, cpBag(crId)), {}) &&
+        cpAudit(crId, 'POKEMON_SELL') === sellAuditHeld,
+      `held=${holdSell.held} status=${lateSell.status} code=${lateSell.body?.code} diff=${JSON.stringify(cpBagDiff(bagHeldSell, cpBag(crId)))}`,
+    );
+
+    cpSetQuest(crId, species3);
+    const heldComplete = cpGive(crId, species3);
+    const bagHeldComplete = cpBag(crId);
+    const holdComplete = await cpHoldDeleted(heldComplete, 2);
+    const lateComplete = await req('POST', COMPLETE, { pokemonId: heldComplete });
+    await holdComplete.finished;
+    check(
+      'CATCH-PRO 다른 트랜잭션이 먼저 지운 포켓몬 complete → 404 POKEMON_NOT_FOUND, 의뢰·보상 그대로',
+      holdComplete.held &&
+        lateComplete.status === 404 &&
+        lateComplete.body?.code === 'POKEMON_NOT_FOUND' &&
+        cpRow(crId)?.pokedex_id === species3 &&
+        sameDiff(cpBagDiff(bagHeldComplete, cpBag(crId)), {}),
+      `held=${holdComplete.held} status=${lateComplete.status} code=${lateComplete.body?.code} row=${JSON.stringify(cpRow(crId))}`,
+    );
+
+    cpSetQuest(crId, species3);
+    const stale = cpGive(crId, species3);
+    sql(
+      `update user_catch_pro set expires_at = now() - interval '1 second' where account_id=${crId}`,
+    );
+    const bagStale = cpBag(crId);
+    const countStale = cpRow(crId).completed_count;
+    const expired = await req('POST', COMPLETE, { pokemonId: stale });
+    check(
+      'CATCH-PRO 마감 지난 의뢰에 complete → 409 CATCH_PRO_EXPIRED, 포켓몬·보상 그대로',
+      expired.status === 409 &&
+        expired.body?.code === 'CATCH_PRO_EXPIRED' &&
+        cpPokemonRows(stale) === 1 &&
+        sameDiff(cpBagDiff(bagStale, cpBag(crId)), {}) &&
+        cpRow(crId)?.completed_count === countStale,
+      `status=${expired.status} code=${expired.body?.code} rows=${cpPokemonRows(stale)}`,
+    );
+
+    cpSetQuest(crId, species3, 3, utcDay(-1));
+    const rolled = await req('POST', COMPLETE, { pokemonId: stale });
+    const rowRolled = cpRow(crId);
+    check(
+      'CATCH-PRO 어제 3번 완료 상태에서 complete → completed_count 1, completed_date 오늘',
+      rolled.status === 200 &&
+        rolled.body?.data?.completedToday === 1 &&
+        rowRolled?.completed_count === 1 &&
+        rowRolled?.completed_date === utcDay(0),
+      `status=${rolled.status} completedToday=${rolled.body?.data?.completedToday} row=${JSON.stringify(rowRolled)}`,
+    );
+
+    const fifth = cpGive(crId, species3);
+    cpSetQuest(crId, species3, 4);
+    const fifthDone = await req('POST', COMPLETE, { pokemonId: fifth });
+    check(
+      'CATCH-PRO 오늘 4번 완료 상태에서 complete → 200, completedToday 5',
+      fifthDone.status === 200 &&
+        fifthDone.body?.data?.completedToday === 5 &&
+        cpRow(crId)?.completed_count === 5,
+      `status=${fifthDone.status} completedToday=${fifthDone.body?.data?.completedToday}`,
+    );
+    const sixth = cpGive(crId, species3);
+    cpSetQuest(crId, species3, 5);
+    const bagSixth = cpBag(crId);
+    const sixthTry = await req('POST', COMPLETE, { pokemonId: sixth });
+    check(
+      'CATCH-PRO 오늘 5번 완료 상태에서 complete → 409 CATCH_PRO_DAILY_LIMIT, 포켓몬·보상 그대로',
+      sixthTry.status === 409 &&
+        sixthTry.body?.code === 'CATCH_PRO_DAILY_LIMIT' &&
+        cpPokemonRows(sixth) === 1 &&
+        sameDiff(cpBagDiff(bagSixth, cpBag(crId)), {}) &&
+        cpRow(crId)?.completed_count === 5,
+      `status=${sixthTry.status} code=${sixthTry.body?.code}`,
+    );
+  }
 }
 
 // ─────────────────── 요약 ───────────────────
