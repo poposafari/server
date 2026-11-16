@@ -9,6 +9,7 @@ import costumeRoutes from './domains/costume/costume.route';
 import gameRoutes from './domains/game/game.route';
 import safariRoutes from './domains/safari/safari.route';
 import fossilRoutes from './domains/fossil/fossil.route';
+import catchProRoutes from './domains/catch-pro/catch-pro.route';
 import internalRoutes from './domains/internal/internal.route';
 
 export function registerRoutes(app: Express) {
@@ -22,5 +23,6 @@ export function registerRoutes(app: Express) {
   app.use('/api', gameRoutes);
   app.use('/api', safariRoutes);
   app.use('/api', fossilRoutes);
+  app.use('/api', catchProRoutes);
   app.use('/api/__internal', internalRoutes);
 }
