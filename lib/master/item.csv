@@ -111,7 +111,7 @@ fossilized-bird,999999999,etc,화석새,TRUE,1000,TRUE,rare
 fossilized-fish,999999999,etc,화석물고기,TRUE,1000,TRUE,rare
 fossilized-drake,999999999,etc,화석용,TRUE,1000,TRUE,rare
 fossilized-dino,999999999,etc,화석긴목,TRUE,1000,TRUE,rare
-fairy-feather,999999999,etc,요정의 깃털 ,TRUE,1000,TRUE,rare
+fairy-feather,20000,etc,요정의 깃털 ,TRUE,1000,TRUE,rare
 move_cut,15000,tms_hms,풀배기,TRUE,1500,TRUE,epic
 move_fly,15000,tms_hms,공중날기,TRUE,1500,TRUE,epic
 move_surf,15000,tms_hms,파도타기,TRUE,1500,TRUE,epic
