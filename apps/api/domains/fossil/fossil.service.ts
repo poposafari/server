@@ -10,6 +10,7 @@ import { getPosition } from '@poposerver/lib/state';
 import { totalExpForLevel } from '@poposerver/lib/utils/exp-curve';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
 import { PC_STORAGE } from '@poposerver/lib/constants/pc';
+import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import { FOSSIL_RECIPES } from './fossil.recipe';
 
 const FOSSIL_LEVEL = 20;
@@ -19,7 +20,7 @@ export class FossilService {
     authId: string,
     id: number,
     ip?: string,
-  ): Promise<{ pokemon: typeof userPokemon.$inferSelect }> {
+  ): Promise<{ pokemon: typeof userPokemon.$inferSelect; pokemonBoxCount: number }> {
     const accountId = Number(authId);
 
     const recipe = FOSSIL_RECIPES[id];
@@ -66,7 +67,7 @@ export class FossilService {
     const ability = pokemonData.ability.length ? pickOne(pokemonData.ability) : '';
     const isShiny = rollSafariShiny();
 
-    const insertedPokemon = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       // 재료 1개씩 소비
       for (const itemId of recipe.ingredients) {
         const owned = ownedMap.get(itemId)!;
@@ -167,9 +168,9 @@ export class FossilService {
         source: 'api',
       });
 
-      return inserted;
+      return { pokemon: inserted, pokemonBoxCount: await countBoxPokemon(tx, accountId) };
     });
 
-    return { pokemon: insertedPokemon };
+    return result;
   }
 }

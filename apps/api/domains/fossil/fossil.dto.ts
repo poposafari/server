@@ -4,5 +4,6 @@ export interface RestoreFossilRes {
   success: true;
   data: {
     pokemon: typeof userPokemon.$inferSelect;
+    pokemonBoxCount: number;
   };
 }
