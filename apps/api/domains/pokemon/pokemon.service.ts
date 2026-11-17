@@ -18,6 +18,7 @@ import {
 import { pickSellExpCandy } from '@poposerver/lib/utils/exp-candy-drop';
 import { rollEvolvedAbility } from '@poposerver/lib/utils/evolve-ability';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
+import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import { PokemonRepository } from './pokemon.repository';
 
 export class PokemonService {
@@ -305,7 +306,7 @@ export class PokemonService {
 
     const rewards = [...rewardTotals].map(([itemId, quantity]) => ({ itemId, quantity }));
 
-    await db.transaction(async (tx) => {
+    const pokemonBoxCount = await db.transaction(async (tx) => {
       const deleted = await tx
         .delete(userPokemon)
         .where(and(inArray(userPokemon.id, ids), eq(userPokemon.accountId, accountId)))
@@ -333,9 +334,11 @@ export class PokemonService {
           source: 'api',
         });
       }
+
+      return countBoxPokemon(tx, accountId);
     });
 
-    return { rewards };
+    return { rewards, pokemonBoxCount };
   }
 
   async arrange(
