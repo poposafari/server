@@ -353,6 +353,7 @@ export class SafariService {
         wild.balm,
         partyBonus,
         ballMul,
+        wild.isShiny,
       );
     }
 
@@ -873,7 +874,7 @@ export class SafariService {
       pokemonData.rateFlee * this.wildFleeMul(wild.mud, wild.balm),
       LEVEL_CURVE.FLEE_RATE_CAP,
     );
-    const fled = mapId === S000_MAP_ID ? false : Math.random() < finalFlee;
+    const fled = mapId === S000_MAP_ID || wild.isShiny ? false : Math.random() < finalFlee;
     const result: FleeResult = fled ? 'flee' : 'stay';
 
     if (fled) {
@@ -950,7 +951,7 @@ export class SafariService {
         this.wildFleeMul(itemId === 'mud' || wild.mud, itemId === 'balm' || wild.balm),
       LEVEL_CURVE.FLEE_RATE_CAP,
     );
-    const fled = mapId === S000_MAP_ID ? false : Math.random() < finalFlee;
+    const fled = mapId === S000_MAP_ID || wild.isShiny ? false : Math.random() < finalFlee;
     const result: FleeResult = fled ? 'flee' : 'stay';
 
     if (fled) {
@@ -1056,6 +1057,7 @@ export class SafariService {
     balm: boolean,
     partyBonus: number,
     ballMul: number,
+    isShiny: boolean,
   ): CatchResult {
     const captureMul = (feedCaptureMul ?? 1) * (mud ? MUD_CAPTURE_MUL : 1);
     const fleeMul = this.wildFleeMul(mud, balm);
@@ -1067,7 +1069,7 @@ export class SafariService {
     const finalFlee = Math.min(rateFlee * fleeMul, LEVEL_CURVE.FLEE_RATE_CAP);
 
     if (Math.random() < finalCapture) return 'caught';
-    if (Math.random() < finalFlee) return 'flee';
+    if (!isShiny && Math.random() < finalFlee) return 'flee';
     return 'fail';
   }
 
