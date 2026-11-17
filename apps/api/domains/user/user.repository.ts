@@ -1,4 +1,5 @@
 import { db } from '@poposerver/lib/db';
+import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import {
   user,
   userCostume,
@@ -9,7 +10,7 @@ import {
 } from '@poposerver/lib/schema';
 import { SAFARI_TICKET_REGEN_INTERVAL_MS } from '@poposerver/lib/constants/safari-ticket';
 import { BALL_IDS } from '@poposerver/lib/constants/ball';
-import { eq, and, or, isNotNull, like, inArray, sql } from 'drizzle-orm';
+import { eq, and, or, isNotNull, like, inArray } from 'drizzle-orm';
 
 export class UserRepository {
   async findByAccountId(accountId: number) {
@@ -162,11 +163,7 @@ export class UserRepository {
       .where(eq(userPokedexReward.accountId, accountId));
     const pokedexRewards = pokedexRewardRows.map((r) => r.rewardId);
 
-    const [boxCountRow] = await db
-      .select({ count: sql<number>`count(*)`.mapWith(Number) })
-      .from(userPokemon)
-      .where(and(eq(userPokemon.accountId, accountId), isNotNull(userPokemon.boxNumber)));
-    const pokemonBoxCount = boxCountRow?.count ?? 0;
+    const pokemonBoxCount = await countBoxPokemon(db, accountId);
 
     return {
       profile,
