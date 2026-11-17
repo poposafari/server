@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuditAction } from '@poposerver/lib/types';
 import { PokemonService } from './pokemon.service';
-import { PokemonParams } from './pokemon.schema';
+import { EvolveInput, PokemonParams } from './pokemon.schema';
 
 export class PokemonController {
   constructor(private readonly pokemonService: PokemonService) {}
@@ -18,8 +18,8 @@ export class PokemonController {
 
   evolve = async (req: Request, res: Response) => {
     const { id } = req.params as unknown as PokemonParams;
-    const { cost } = req.body as { cost: string };
-    const data = await this.pokemonService.evolve(req.authId, { id, cost }, req.ip);
+    const { cost, nextPokedexId } = req.body as EvolveInput;
+    const data = await this.pokemonService.evolve(req.authId, { id, cost, nextPokedexId }, req.ip);
     return res.status(200).json({ success: true, data });
   };
 

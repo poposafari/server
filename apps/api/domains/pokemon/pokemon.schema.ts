@@ -9,7 +9,10 @@ export type PokemonParams = z.infer<typeof pokemonParamsSchema>;
 
 export const evolveSchema = z.object({
   cost: z.string().min(1),
+  nextPokedexId: z.string().min(1),
 });
+
+export type EvolveInput = z.infer<typeof evolveSchema>;
 
 export const sellSchema = z.object({
   ids: z

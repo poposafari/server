@@ -17,6 +17,7 @@ import {
 } from '@poposerver/lib/utils/exp-curve';
 import { pickSellExpCandy } from '@poposerver/lib/utils/exp-candy-drop';
 import { rollEvolvedAbility } from '@poposerver/lib/utils/evolve-ability';
+import { findEvolutionIndex } from '@poposerver/lib/utils/evolution-option';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
 import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import { PokemonRepository } from './pokemon.repository';
@@ -32,7 +33,11 @@ export class PokemonService {
     return this.repo.findBoxMetaByAccountId(Number(authId));
   }
 
-  async evolve(authId: string, body: { id: number; cost: string }, ip?: string) {
+  async evolve(
+    authId: string,
+    body: { id: number; cost: string; nextPokedexId: string },
+    ip?: string,
+  ) {
     const accountId = Number(authId);
 
     // 1. 소유권 검증
@@ -48,7 +53,12 @@ export class PokemonService {
     }
 
     // 3. cost 매칭
-    const costIndex = masterPokemon.evolCost.indexOf(body.cost);
+    const costIndex = findEvolutionIndex(
+      masterPokemon.evolCost,
+      masterPokemon.evolNext,
+      body.cost,
+      body.nextPokedexId,
+    );
     if (costIndex === -1) {
       throw new AppError('Invalid evolution cost', 400, AppErrorCode.EVOLUTION_COST_INVALID);
     }

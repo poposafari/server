@@ -719,14 +719,33 @@ console.log('\n--- 진화 ---');
     '잘못된 진화 비용',
     'POST',
     `/users/me/pokemons/${pokemonId}/evolve`,
-    { cost: 'candy_999' },
+    { cost: 'candy_999', nextPokedexId: '0139' },
     400,
+  );
+  await expectStatus(
+    '진화 대상 없는 요청',
+    'POST',
+    `/users/me/pokemons/${pokemonId}/evolve`,
+    { cost: 'candy_40' },
+    400,
+  );
+  const wrongTarget = await expectStatus(
+    '비용과 맞지 않는 진화 대상',
+    'POST',
+    `/users/me/pokemons/${pokemonId}/evolve`,
+    { cost: 'candy_40', nextPokedexId: '0140' },
+    400,
+  );
+  check(
+    '비용과 맞지 않는 진화 대상 code',
+    wrongTarget.body?.code === 'EVOLUTION_COST_INVALID',
+    `code=${wrongTarget.body?.code}`,
   );
   await expectStatus(
     '진화(0138→0139, candy_40)',
     'POST',
     `/users/me/pokemons/${pokemonId}/evolve`,
-    { cost: 'candy_40' },
+    { cost: 'candy_40', nextPokedexId: '0139' },
     200,
   );
   check(
