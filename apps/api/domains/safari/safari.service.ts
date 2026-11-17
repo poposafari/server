@@ -57,6 +57,7 @@ import { auditTx, auditAsync, type Tx } from '@poposerver/lib/utils/audit';
 import { redisRetry, withRedisRetry } from '@poposerver/lib/redis-retry';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
 import { PC_STORAGE, PC_BOX_CAPACITY } from '@poposerver/lib/constants/pc';
+import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import {
   BALL_NUMBERS,
   BallId,
@@ -234,6 +235,7 @@ export class SafariService {
     }>;
     partyFriendship?: Array<{ id: number; friendship: number }>;
     userExp?: UserExpGrantResult;
+    pokemonBoxCount?: number;
   }> {
     const accountId = Number(authId);
 
@@ -303,12 +305,8 @@ export class SafariService {
       .where(and(eq(userPokemon.accountId, accountId), isNotNull(userPokemon.partySlot)))
       .orderBy(userPokemon.partySlot);
 
-    const [boxCountRow] = await db
-      .select({ count: sql<number>`count(*)`.mapWith(Number) })
-      .from(userPokemon)
-      .where(and(eq(userPokemon.accountId, accountId), isNotNull(userPokemon.boxNumber)));
     if (
-      (boxCountRow?.count ?? 0) >= PC_BOX_CAPACITY &&
+      (await countBoxPokemon(db, accountId)) >= PC_BOX_CAPACITY &&
       partyPokemons.length >= LEVEL_CURVE.PARTY_SLOT_COUNT
     ) {
       throw new AppError('Pokemon storage is full', 409, AppErrorCode.POKEMON_BOX_FULL);
@@ -371,6 +369,7 @@ export class SafariService {
       }
 
       let insertedPokemon: typeof userPokemon.$inferSelect;
+      let pokemonBoxCount = 0;
       const partyExpResults: Array<{
         id: number;
         gained: number;
@@ -595,6 +594,8 @@ export class SafariService {
             .where(eq(user.accountId, accountId));
         }
 
+        pokemonBoxCount = await countBoxPokemon(tx, accountId);
+
         await withRedisRetry(retry, () =>
           isS000Starter ? deleteAllSafariData(authId) : deleteWild(authId, mapId, wild.uid),
         );
@@ -617,6 +618,7 @@ export class SafariService {
         partyExp: partyExpResults,
         partyFriendship,
         userExp: userExpResult!,
+        pokemonBoxCount,
       };
     } else {
       if (result === 'flee') {
