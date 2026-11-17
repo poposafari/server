@@ -1012,6 +1012,7 @@ id,ability,comment,evol_cost,evol_next,form_cost,form_next,generation,height_m,r
 742,"['honey-gather', 'shield-dust', 'sweet-veil']",에블리,['candy_25'],['0743'],[],[],7,0.1,0.6,0.5,0.35,0.5,['move_defog'],['land'],common,bug,fairy,0.2,medium_fast,61
 743,"['honey-gather', 'shield-dust', 'sweet-veil']",에리본,[],[],[],[],7,0.2,0.23,0.5,0.45,0.5,['move_defog'],['land'],super-rare,bug,fairy,0.5,medium_fast,162
 744,"['keen-eye', 'vital-spirit', 'steadfast']",암멍이,"['candy_50+time_day', 'candy_50+time_night']","['0745', '0745-midnight']",[],[],7,0.5,0.6,0.5,0.35,0.5,[],['land'],common,rock,,9.2,medium_fast,56
+0744-own-tempo,['own-tempo'],암멍이(마이페이스),['candy_50+time_dusk'],['0745-dusk'],[],[],7,0.5,0.6,0.5,0.35,0.5,[],['land'],common,rock,,9.2,medium_fast,56
 745,"['keen-eye', 'sand-rush', 'steadfast']",루가루암,[],[],[],[],7,,0.28,0.5,0.45,0.5,[],['land'],super-rare,rock,,,medium_fast,170
 0745-midnight,"['keen-eye', 'vital-spirit', 'no-guard']",루가루암,[],[],[],[],7,1.1,0.28,0.5,0.45,0.5,[],['land'],super-rare,rock,,25,medium_fast,170
 0745-dusk,['tough-claws'],루가루암,[],[],[],[],7,0.8,0.28,0.5,0.45,0.5,[],['land'],super-rare,rock,,25,medium_fast,170
