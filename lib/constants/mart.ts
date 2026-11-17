@@ -52,6 +52,7 @@ export const MART_ITEMS = {
     'masterpiece-teacup',
     'leek',
     'metal-alloy',
+    'fairy-feather',
   ],
   ball: [
     'beast-ball',
