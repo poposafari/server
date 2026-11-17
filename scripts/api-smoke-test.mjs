@@ -355,7 +355,7 @@ sql(`update "user" set money=100000 where account_id=${accountId}`);
     '구매(quick-ball x10 @1000)',
     'POST',
     '/users/me/items/quick-ball/buy',
-    { quantity: 10 },
+    { quantity: 10, martId: 'ball' },
     200,
   );
   check('DB: 소지금 100000→90000', money(accountId) === '90000', `money=${money(accountId)}`);
@@ -370,7 +370,7 @@ sql(`update "user" set money=100000 where account_id=${accountId}`);
     '사파리볼 구매 거부',
     'POST',
     '/users/me/items/safari-ball/buy',
-    { quantity: 1 },
+    { quantity: 1, martId: 'ball' },
     400,
   );
   check('사파리볼 구매 거부 code', r.body?.code === 'ITEM_NOT_PURCHASABLE', `code=${r.body?.code}`);
@@ -380,32 +380,86 @@ sql(`update "user" set money=100000 where account_id=${accountId}`);
     `money=${money(accountId)} qty=${qty(accountId, 'safari-ball')}`,
   );
 }
+{
+  const marts = await expectStatus('상점 목록(ball)', 'GET', '/marts/ball/items', undefined, 200);
+  check(
+    '상점 목록에 quick-ball 포함',
+    Array.isArray(marts.body?.data?.items) && marts.body.data.items.includes('quick-ball'),
+    `items=${JSON.stringify(marts.body?.data?.items)?.slice(0, 80)}`,
+  );
+  await expectStatus('없는 상점 목록', 'GET', '/marts/no-such-mart/items', undefined, 400);
+
+  const noMart = await expectStatus(
+    '상점 id 없는 구매',
+    'POST',
+    '/users/me/items/quick-ball/buy',
+    { quantity: 1 },
+    400,
+  );
+  check('상점 id 없는 구매 code', noMart.body?.code === 'DTO_INVALID', `code=${noMart.body?.code}`);
+  await expectStatus(
+    '없는 상점 구매',
+    'POST',
+    '/users/me/items/quick-ball/buy',
+    { quantity: 1, martId: 'no-such-mart' },
+    400,
+  );
+  const unlisted = await expectStatus(
+    '상점에 없는 아이템 구매(repel)',
+    'POST',
+    '/users/me/items/repel/buy',
+    { quantity: 1, martId: 'ball' },
+    400,
+  );
+  check(
+    '상점에 없는 아이템 code',
+    unlisted.body?.code === 'ITEM_NOT_PURCHASABLE',
+    `code=${unlisted.body?.code}`,
+  );
+  const otherMart = await expectStatus(
+    '다른 상점 아이템 구매(net-ball @bicycle)',
+    'POST',
+    '/users/me/items/net-ball/buy',
+    { quantity: 1, martId: 'bicycle' },
+    400,
+  );
+  check(
+    '다른 상점 아이템 code',
+    otherMart.body?.code === 'ITEM_NOT_PURCHASABLE',
+    `code=${otherMart.body?.code}`,
+  );
+  check(
+    'DB: 상점 검증 거부 후 소지금 그대로',
+    money(accountId) === '90000',
+    `money=${money(accountId)}`,
+  );
+}
 await expectStatus(
   '구매 불가 아이템',
   'POST',
   '/users/me/items/experience-candy-l/buy',
-  { quantity: 1 },
+  { quantity: 1, martId: 'ball' },
   400,
 );
 await expectStatus(
   '없는 아이템 구매',
   'POST',
   '/users/me/items/no-such-item/buy',
-  { quantity: 1 },
+  { quantity: 1, martId: 'ball' },
   404,
 );
 await expectStatus(
   '구매 수량 validation(0)',
   'POST',
   '/users/me/items/quick-ball/buy',
-  { quantity: 0 },
+  { quantity: 0, martId: 'ball' },
   400,
 );
 await expectStatus(
   '소지금 초과 구매',
   'POST',
   '/users/me/items/quick-ball/buy',
-  { quantity: 9999 },
+  { quantity: 9999, martId: 'ball' },
   400,
 );
 {
@@ -471,7 +525,7 @@ await expectStatus(
     '자전거 구매(15000)',
     'POST',
     '/users/me/items/bicycle/buy',
-    { quantity: 1 },
+    { quantity: 1, martId: 'bicycle' },
     200,
   );
   check('DB: 소지금 90200→75200', money(accountId) === '75200', `money=${money(accountId)}`);
@@ -479,7 +533,7 @@ await expectStatus(
     '자전거 중복 구매 거부',
     'POST',
     '/users/me/items/bicycle/buy',
-    { quantity: 1 },
+    { quantity: 1, martId: 'bicycle' },
     400,
   );
   await expectStatus('즐겨찾기 등록', 'PATCH', '/users/me/items/bicycle', { register: true }, 200);
