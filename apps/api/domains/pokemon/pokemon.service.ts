@@ -16,6 +16,7 @@ import {
   totalExpForLevel,
 } from '@poposerver/lib/utils/exp-curve';
 import { pickSellExpCandy } from '@poposerver/lib/utils/exp-candy-drop';
+import { rollEvolvedAbility } from '@poposerver/lib/utils/evolve-ability';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
 import { PokemonRepository } from './pokemon.repository';
 
@@ -53,9 +54,11 @@ export class PokemonService {
 
     const newPokedexId = masterPokemon.evolNext[costIndex];
 
+    const evolvedMaster = MasterData.getPokemon(newPokedexId);
+    const nextAbilityId = rollEvolvedAbility(pokemon.abilityId, evolvedMaster?.ability);
+
     let nextTierField: string | null = pokemon.tier;
     if (pokemon.tier) {
-      const evolvedMaster = MasterData.getPokemon(newPokedexId);
       if (evolvedMaster && tierRank(evolvedMaster.tier) >= tierRank(pokemon.tier as PokemonTier)) {
         nextTierField = null;
       }
@@ -134,7 +137,7 @@ export class PokemonService {
 
       const [updated] = await tx
         .update(userPokemon)
-        .set({ pokedexId: newPokedexId, tier: nextTierField })
+        .set({ pokedexId: newPokedexId, tier: nextTierField, abilityId: nextAbilityId })
         .where(and(eq(userPokemon.id, body.id), eq(userPokemon.accountId, accountId)))
         .returning();
 
@@ -153,6 +156,8 @@ export class PokemonService {
           userPokemonId: body.id,
           fromPokedexId: pokemon.pokedexId,
           toPokedexId: newPokedexId,
+          fromAbilityId: pokemon.abilityId,
+          toAbilityId: nextAbilityId,
           cost: body.cost,
         },
         ip: ip ?? null,
