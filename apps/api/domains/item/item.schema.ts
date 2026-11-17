@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MART_IDS } from '@poposerver/lib/constants/mart';
 
 export const itemParamsSchema = z.object({
   itemId: z.string().min(1),
@@ -14,7 +15,14 @@ export type SellItemInput = z.infer<typeof sellItemSchema>;
 
 export const buyItemSchema = z.object({
   quantity: z.number().int().positive().max(9999),
+  martId: z.enum(MART_IDS),
 });
+
+export const martParamsSchema = z.object({
+  martId: z.enum(MART_IDS),
+});
+
+export type MartParams = z.infer<typeof martParamsSchema>;
 
 export type BuyItemInput = z.infer<typeof buyItemSchema>;
 

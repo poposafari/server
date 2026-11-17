@@ -6,6 +6,7 @@ import {
   giveHoldSchema,
   heldItemParamsSchema,
   itemParamsSchema,
+  martParamsSchema,
   sellItemSchema,
   updateItemSchema,
 } from './item.schema';
@@ -24,6 +25,13 @@ router.get('/users/me/items', sessionAuthGuard, controller.getBag);
 router.get('/users/me/safari-ticket', sessionAuthGuard, controller.getSafariTicketStatus);
 
 router.post('/users/me/safari-ticket/claim', sessionAuthGuard, controller.claimSafariTicket);
+
+router.get(
+  '/marts/:martId/items',
+  sessionAuthGuard,
+  zodValidate({ params: martParamsSchema }),
+  controller.getMartItems,
+);
 
 router.post(
   '/users/me/items/:itemId/buy',

@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { AuditAction } from '@poposerver/lib/types';
+import { MART_ITEMS } from '@poposerver/lib/constants/mart';
 import { ItemService } from './item.service';
-import { HeldItemParams, ItemParams } from './item.schema';
+import { BuyItemInput, HeldItemParams, ItemParams, MartParams } from './item.schema';
 
 export class ItemController {
   constructor(private readonly itemService: ItemService) {}
@@ -21,10 +22,15 @@ export class ItemController {
     return res.status(200).json({ success: true, data });
   };
 
+  getMartItems = async (req: Request, res: Response) => {
+    const { martId } = req.params as unknown as MartParams;
+    return res.status(200).json({ success: true, data: { items: MART_ITEMS[martId] } });
+  };
+
   buy = async (req: Request, res: Response) => {
     const { itemId } = req.params as unknown as ItemParams;
-    const { quantity } = req.body as { quantity: number };
-    const data = await this.itemService.buy(req.authId, { item: itemId, quantity }, req.ip);
+    const { quantity, martId } = req.body as BuyItemInput;
+    const data = await this.itemService.buy(req.authId, { item: itemId, quantity, martId }, req.ip);
     return res.status(200).json({ success: true, data });
   };
 

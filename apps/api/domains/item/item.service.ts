@@ -10,6 +10,7 @@ import {
   computeSafariTicketState,
   advanceSafariTicketAnchor,
 } from '@poposerver/lib/constants/safari-ticket';
+import { isSoldAt, type MartId } from '@poposerver/lib/constants/mart';
 import { ItemRepository } from './item.repository';
 
 const MAX_ITEM_QUANTITY = 9_999_999;
@@ -106,7 +107,7 @@ export class ItemService {
     });
   }
 
-  async buy(authId: string, body: { item: string; quantity: number }, ip?: string) {
+  async buy(authId: string, body: { item: string; quantity: number; martId: MartId }, ip?: string) {
     const accountId = Number(authId);
 
     const itemData = MasterData.getItem(body.item);
@@ -114,7 +115,7 @@ export class ItemService {
       throw new AppError('Item not found', 404, AppErrorCode.ITEM_NOT_FOUND);
     }
 
-    if (!itemData.purchasable) {
+    if (!itemData.purchasable || !isSoldAt(body.martId, body.item)) {
       throw new AppError('Item is not purchasable', 400, AppErrorCode.ITEM_NOT_PURCHASABLE);
     }
 
