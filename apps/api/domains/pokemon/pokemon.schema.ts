@@ -14,6 +14,12 @@ export const evolveSchema = z.object({
 
 export type EvolveInput = z.infer<typeof evolveSchema>;
 
+export const changeFormSchema = z.object({
+  formId: z.string().min(1).max(20),
+});
+
+export type ChangeFormInput = z.infer<typeof changeFormSchema>;
+
 export const sellSchema = z.object({
   ids: z
     .array(z.number().int().positive())

@@ -6,6 +6,7 @@ import { PokemonService } from './pokemon.service';
 import { PokemonRepository } from './pokemon.repository';
 import {
   arrangeSchema,
+  changeFormSchema,
   enhanceSchema,
   evolveSchema,
   learnMoveSchema,
@@ -28,6 +29,13 @@ router.post(
   sessionAuthGuard,
   zodValidate({ params: pokemonParamsSchema, body: evolveSchema }),
   controller.evolve,
+);
+
+router.post(
+  '/users/me/pokemons/:id/form',
+  sessionAuthGuard,
+  zodValidate({ params: pokemonParamsSchema, body: changeFormSchema }),
+  controller.changeForm,
 );
 
 router.post(

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuditAction } from '@poposerver/lib/types';
 import { PokemonService } from './pokemon.service';
-import { EvolveInput, PokemonParams } from './pokemon.schema';
+import { ChangeFormInput, EvolveInput, PokemonParams } from './pokemon.schema';
 
 export class PokemonController {
   constructor(private readonly pokemonService: PokemonService) {}
@@ -20,6 +20,13 @@ export class PokemonController {
     const { id } = req.params as unknown as PokemonParams;
     const { cost, nextPokedexId } = req.body as EvolveInput;
     const data = await this.pokemonService.evolve(req.authId, { id, cost, nextPokedexId }, req.ip);
+    return res.status(200).json({ success: true, data });
+  };
+
+  changeForm = async (req: Request, res: Response) => {
+    const { id } = req.params as unknown as PokemonParams;
+    const { formId } = req.body as ChangeFormInput;
+    const data = await this.pokemonService.changeForm(req.authId, { id, formId }, req.ip);
     return res.status(200).json({ success: true, data });
   };
 

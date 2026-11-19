@@ -1,6 +1,6 @@
-import { eq, and, sql, inArray } from 'drizzle-orm';
+import { eq, and, sql, inArray, gte } from 'drizzle-orm';
 import { db } from '@poposerver/lib/db';
-import { userPokemon, userItem, userPokedex } from '@poposerver/lib/schema';
+import { user, userPokemon, userItem, userPokedex } from '@poposerver/lib/schema';
 import { MasterData } from '@poposerver/lib/utils/master-data';
 import { AppError } from '@poposerver/lib/utils/error';
 import { auditTx } from '@poposerver/lib/utils/audit';
@@ -19,7 +19,12 @@ import { pickSellExpCandy } from '@poposerver/lib/utils/exp-candy-drop';
 import { rollEvolvedAbility } from '@poposerver/lib/utils/evolve-ability';
 import { findEvolutionIndex } from '@poposerver/lib/utils/evolution-option';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
-import { pokedexIdsToRegister } from '@poposerver/lib/constants/pokedex-list';
+import { pokedexIdsToRegister, toPokedexKey } from '@poposerver/lib/constants/pokedex-list';
+import {
+  ALCREMIE_FORM_PRICE,
+  isAlcremie,
+  isAlcremieFormId,
+} from '@poposerver/lib/constants/alcremie-form';
 import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import { PokemonRepository } from './pokemon.repository';
 
@@ -186,6 +191,76 @@ export class PokemonService {
     });
 
     return result;
+  }
+
+  async changeForm(authId: string, body: { id: number; formId: string }, ip?: string) {
+    const accountId = Number(authId);
+    const { formId } = body;
+
+    if (!isAlcremieFormId(formId)) {
+      throw new AppError('Form change not available', 400, AppErrorCode.FORM_CHANGE_NOT_AVAILABLE);
+    }
+
+    return db.transaction(async (tx) => {
+      const [pokemon] = await tx
+        .select({ pokedexId: userPokemon.pokedexId })
+        .from(userPokemon)
+        .where(and(eq(userPokemon.id, body.id), eq(userPokemon.accountId, accountId)))
+        .for('update');
+      if (!pokemon) {
+        throw new AppError('Pokemon not found', 404, AppErrorCode.POKEMON_NOT_FOUND);
+      }
+
+      if (!isAlcremie(pokemon.pokedexId) || toPokedexKey(pokemon.pokedexId) === formId) {
+        throw new AppError(
+          'Form change not available',
+          400,
+          AppErrorCode.FORM_CHANGE_NOT_AVAILABLE,
+        );
+      }
+
+      const [paid] = await tx
+        .update(user)
+        .set({ money: sql`${user.money} - ${ALCREMIE_FORM_PRICE}` })
+        .where(and(eq(user.accountId, accountId), gte(user.money, ALCREMIE_FORM_PRICE)))
+        .returning({ money: user.money });
+      if (!paid) {
+        throw new AppError('Insufficient money', 400, AppErrorCode.INSUFFICIENT_MONEY);
+      }
+
+      const [updated] = await tx
+        .update(userPokemon)
+        .set({ pokedexId: formId })
+        .where(and(eq(userPokemon.id, body.id), eq(userPokemon.accountId, accountId)))
+        .returning();
+
+      await tx
+        .insert(userPokedex)
+        .values(
+          pokedexIdsToRegister(formId).map((pokedexId) => ({
+            accountId,
+            pokedexId,
+            caughtCount: 1,
+          })),
+        )
+        .onConflictDoNothing();
+
+      await auditTx(tx, {
+        accountId,
+        action: AuditAction.POKEMON_FORM_CHANGE,
+        detail: {
+          userPokemonId: body.id,
+          fromPokedexId: pokemon.pokedexId,
+          toPokedexId: formId,
+          price: ALCREMIE_FORM_PRICE,
+          money: paid.money,
+        },
+        ip: ip ?? null,
+        source: 'api',
+      });
+
+      return { pokemon: updated, money: paid.money };
+    });
   }
 
   async upgrade(authId: string, body: { id: number }, ip?: string) {
