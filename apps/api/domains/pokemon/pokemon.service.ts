@@ -19,6 +19,7 @@ import { pickSellExpCandy } from '@poposerver/lib/utils/exp-candy-drop';
 import { rollEvolvedAbility } from '@poposerver/lib/utils/evolve-ability';
 import { findEvolutionIndex } from '@poposerver/lib/utils/evolution-option';
 import { LEVEL_CURVE } from '@poposerver/lib/constants/level-curve';
+import { pokedexIdsToRegister } from '@poposerver/lib/constants/pokedex-list';
 import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import { PokemonRepository } from './pokemon.repository';
 
@@ -154,7 +155,13 @@ export class PokemonService {
 
       await tx
         .insert(userPokedex)
-        .values({ accountId, pokedexId: newPokedexId, caughtCount: 1 })
+        .values(
+          pokedexIdsToRegister(newPokedexId).map((pokedexId) => ({
+            accountId,
+            pokedexId,
+            caughtCount: 1,
+          })),
+        )
         .onConflictDoUpdate({
           target: [userPokedex.accountId, userPokedex.pokedexId],
           set: { caughtCount: sql`${userPokedex.caughtCount} + 1` },

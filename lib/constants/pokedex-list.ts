@@ -212,6 +212,14 @@ export function getPokedexTotals(): PokedexScopeCounts {
   return rowTotals;
 }
 
+export function pokedexIdsToRegister(pokedexId: string): string[] {
+  if (!rowScopeById) throw new Error('Pokedex list is not initialized');
+  const key = toPokedexKey(pokedexId);
+  const base = key.slice(0, 4);
+  if (rowScopeById.has(key) || !rowScopeById.has(base)) return [pokedexId];
+  return [pokedexId, base];
+}
+
 export function countRegisteredRows(pokedexIds: Iterable<string>): PokedexScopeCounts {
   if (!rowScopeById) throw new Error('Pokedex list is not initialized');
   const counts = emptyCounts();
