@@ -1171,8 +1171,70 @@ id,ability,comment,evol_cost,evol_next,form_cost,form_next,generation,height_m,r
 865,"['steadfast', 'scrappy']",창파나이트,[],[],[],[],8,,0.14,0.5,0.6,0.5,"['move_defog', 'move_rock-smash']",['land'],ultra-rare,fighting,,,medium_fast,177
 866,"['tangled-feet', 'screen-cleaner', 'ice-body']",마임꽁꽁,[],[],[],[],8,1.5,0.14,0.5,0.6,0.5,[],['land'],epic,ice,psychic,58.2,medium_fast,182
 867,['wandering-spirit'],데스판,[],[],[],[],8,1.6,0.2,0.5,0.6,0.5,['move_mean-look'],['land'],ultra-rare,ground,ghost,66.6,medium_fast,169
-868,"['sweet-veil', 'aroma-veil']",마빌크,"['strawberry-sweet', 'berry-sweet', 'love-sweet', 'star-sweet', 'clover-sweet', 'flower-sweet', 'ribbon-sweet']","['0869', '0869', '0869', '0869', '0869', '0869', '0869']",[],[],8,0.2,0.62,1,0.35,0,[],['land'],common,fairy,,0.3,medium_fast,54
+868,"['sweet-veil', 'aroma-veil']",마빌크,"['strawberry-sweet', 'berry-sweet', 'love-sweet', 'star-sweet', 'clover-sweet', 'flower-sweet', 'ribbon-sweet']","['0869', '0869-1', '0869-2', '0869-3', '0869-4', '0869-5', '0869-6']",[],[],8,0.2,0.62,1,0.35,0,[],['land'],common,fairy,,0.3,medium_fast,54
 869,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-1,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-2,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-3,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-4,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-5,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-6,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-7,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-8,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-9,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-10,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-11,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-12,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-13,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-14,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-15,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-16,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-17,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-18,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-19,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-20,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-21,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-22,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-23,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-24,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-25,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-26,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-27,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-28,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-29,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-30,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-31,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-32,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-33,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-34,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-35,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-36,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-37,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-38,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-39,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-40,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-41,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-42,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-43,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-44,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-45,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-46,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-47,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-48,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-49,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-50,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-51,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-52,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-53,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-54,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-55,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-56,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-57,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-58,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-59,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-60,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-61,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
+0869-62,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,0.3,0.31,1,0.45,0,[],['land'],super-rare,fairy,,0.5,medium_fast,173
 0869-gmax,"['sweet-veil', 'aroma-veil']",마휘핑,[],[],[],[],8,30,0.31,1,0.45,0,[],['land'],super-rare,fairy,,1000,medium_fast,173
 870,"['battle-armor', 'defiant']",대여르,[],[],[],[],8,3,0.14,0,0.35,0,['move_rock-smash'],['land'],uncommon,fighting,,62,medium_fast,165
 0870-mega,[],대여르,[],[],[],[],8,1.6,0.14,0,0.35,0,[],['land'],uncommon,fighting,,99,medium_fast,165
