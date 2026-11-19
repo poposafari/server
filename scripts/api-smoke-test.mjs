@@ -765,6 +765,110 @@ console.log('\n--- 진화 ---');
   );
 }
 
+console.log('\n--- 마휘핑 폼 변경 ---');
+{
+  const moneyBefore = money(accountId);
+  let afGrid = 0;
+  const afGive = (pokedexId, isShiny = false) =>
+    Number(
+      sql(
+        `with ins as (insert into user_pokemon (account_id, pokedex_id, level, gender, is_shiny, ability_id, nature_id, ball_id, caught_location, held_item_id, party_slot, box_number, grid_number) values (${accountId}, '${pokedexId}', 30, 1, ${isShiny}, 'x', 'x', 1, 's001', null, null, 50, ${afGrid++}) returning id) select id from ins`,
+      ),
+    );
+  const afSetMoney = (n) => sql(`update "user" set money=${n} where account_id=${accountId}`);
+  const afPokedexId = (id) => sql(`select pokedex_id from user_pokemon where id=${id}`);
+  const afForm = (id) => `/users/me/pokemons/${id}/form`;
+
+  const milcery = afGive('0868');
+  sql(
+    `insert into user_item(account_id,item_id,quantity) values(${accountId},'star-sweet',1) on conflict (account_id,item_id) do update set quantity=1`,
+  );
+  await expectStatus(
+    '마빌크 별사탕 진화',
+    'POST',
+    `/users/me/pokemons/${milcery}/evolve`,
+    { cost: 'star-sweet', nextPokedexId: '0869-3' },
+    200,
+  );
+  check('DB: 별사탕 진화 pokedex_id 0869-3', afPokedexId(milcery) === '0869-3');
+  check(
+    'DB: 별사탕 진화 도감 0869·0869-3 등록',
+    sql(
+      `select count(*) from user_pokedex where account_id=${accountId} and pokedex_id in ('0869','0869-3')`,
+    ) === '2',
+  );
+
+  const shiny = afGive('0869', true);
+  afSetMoney(600);
+  const badId = await expectStatus(
+    '없는 폼 ID',
+    'POST',
+    afForm(shiny),
+    { formId: '0869-63' },
+    400,
+  );
+  check(
+    '없는 폼 ID code',
+    badId.body?.code === 'FORM_CHANGE_NOT_AVAILABLE',
+    `code=${badId.body?.code}`,
+  );
+  const same = await expectStatus('같은 폼', 'POST', afForm(shiny), { formId: '0869' }, 400);
+  check(
+    '같은 폼 code·돈 그대로',
+    same.body?.code === 'FORM_CHANGE_NOT_AVAILABLE' && money(accountId) === '600',
+    `code=${same.body?.code} money=${money(accountId)}`,
+  );
+  const notAlcremie = await expectStatus(
+    '마휘핑 아닌 포켓몬',
+    'POST',
+    afForm(pokemonId),
+    { formId: '0869-5' },
+    400,
+  );
+  check(
+    '마휘핑 아닌 포켓몬 code',
+    notAlcremie.body?.code === 'FORM_CHANGE_NOT_AVAILABLE',
+    `code=${notAlcremie.body?.code}`,
+  );
+  await expectStatus('없는 포켓몬', 'POST', afForm(99999999), { formId: '0869-5' }, 404);
+  const changed = await expectStatus(
+    '폼 변경(0869→0869-12)',
+    'POST',
+    afForm(shiny),
+    { formId: '0869-12' },
+    200,
+  );
+  check(
+    'DB: 폼 변경 pokedex_id 0869-12·이로치 유지',
+    sql(`select pokedex_id||'|'||is_shiny from user_pokemon where id=${shiny}`) === '0869-12|true',
+  );
+  check(
+    'DB: 폼 변경 돈 600→100·응답 money',
+    money(accountId) === '100' && changed.body?.data?.money === 100,
+    `money=${money(accountId)} res=${changed.body?.data?.money}`,
+  );
+  const poor = await expectStatus('돈 부족', 'POST', afForm(shiny), { formId: '0869-3' }, 400);
+  check(
+    '돈 부족 code·폼 그대로',
+    poor.body?.code === 'INSUFFICIENT_MONEY' && afPokedexId(shiny) === '0869-12',
+    `code=${poor.body?.code} pokedex_id=${afPokedexId(shiny)}`,
+  );
+
+  const twin = afGive('0869');
+  afSetMoney(1000);
+  const both = await Promise.all([
+    req('POST', afForm(twin), { formId: '0869-7' }),
+    req('POST', afForm(twin), { formId: '0869-7' }),
+  ]);
+  check(
+    '같은 폼 동시 요청 → 200 하나·돈 1번만 차감',
+    both.filter((r) => r.status === 200).length === 1 && money(accountId) === '500',
+    `status=${both.map((r) => r.status).join(',')} money=${money(accountId)}`,
+  );
+
+  afSetMoney(moneyBefore);
+}
+
 console.log('\n--- 도감 보상 ---');
 {
   const me = await req('GET', '/users/me');
