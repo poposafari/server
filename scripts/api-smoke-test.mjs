@@ -250,7 +250,14 @@ await expectStatus('로그인 후 세션 확인', 'GET', '/sessions/current', un
 // ───────────────────────── USER ─────────────────────────
 console.log('\n--- user ---');
 await expectStatus('유저 생성 전 조회', 'GET', '/users/me', undefined, 404);
-const costume = { skin: 'skin_0', hair: 'hair_0_c0', outfit: 'outfit_0' };
+const slot = (costumeId, colorA = null, colorB = null) => ({ costumeId, colorA, colorB });
+const costume = {
+  skin: slot('skin_0001', 'color_0001'),
+  hair: slot('hair_0001', 'color_0005'),
+  top: slot('top_0001', 'color_0011', 'color_0012'),
+  bottom: slot('bottom_0001', 'color_0013'),
+  bag: slot('bag_0001', 'color_0012', 'color_0014'),
+};
 await expectStatus(
   '닉네임 validation 실패',
   'POST',
@@ -272,7 +279,7 @@ await expectStatus(
   {
     nickname: 'Tester1',
     gender: 'male',
-    costume: { skin: 'x', hair: 'hair_0_c0', outfit: 'outfit_0' },
+    costume: { ...costume, skin: slot('x', 'color_0001') },
   },
   400,
 );
@@ -283,9 +290,15 @@ check(
   sql(`select nickname from "user" where account_id=${accountId}`) === nickname,
 );
 check(
-  'DB: 코스튬 3개 저장',
-  sql(`select count(*) from user_costume where account_id=${accountId}`) === '3',
-  `costumes=${sql(`select string_agg(costume_id,',') from user_costume where account_id=${accountId}`)}`,
+  'DB: 착용 5부위 저장',
+  sql(
+    `select string_agg(slot||'='||costume_id, ',' order by slot) from user_equip where account_id=${accountId}`,
+  ) === 'bag=bag_0001,bottom=bottom_0001,hair=hair_0001,skin=skin_0001,top=top_0001',
+  `equip=${sql(`select string_agg(slot||'='||costume_id, ',' order by slot) from user_equip where account_id=${accountId}`)}`,
+);
+check(
+  'DB: 기본템은 user_costume 행 없음',
+  sql(`select count(*) from user_costume where account_id=${accountId}`) === '0',
 );
 check('DB: 시작 아이템 safari-ball 1개', qty(accountId, 'safari-ball') === '1');
 await expectStatus(
@@ -307,6 +320,153 @@ await expectStatus(
 
 console.log('\n--- 조회계 ---');
 await checkListEndpoints(accountId, 'S1');
+
+// ─────────────────── 코스튬 ───────────────────
+console.log('\n--- 코스튬 ---');
+{
+  const HAT = 'hat_0001';
+  const setMoney = (n) => sql(`update "user" set money=${n} where account_id=${accountId}`);
+  const moneyOf = () => Number(sql(`select money from "user" where account_id=${accountId}`));
+  const ownsHat = () =>
+    sql(`select count(*) from user_costume where account_id=${accountId} and costume_id='${HAT}'`);
+  const buyAudits = () =>
+    Number(
+      sql(`select count(*) from audit_log where account_id=${accountId} and action='COSTUME_BUY'`),
+    );
+  const equipRows = () =>
+    sql(
+      `select string_agg(slot||'='||costume_id||':'||coalesce(color_a,'-')||':'||coalesce(color_b,'-'), ',' order by slot) from user_equip where account_id=${accountId}`,
+    );
+
+  const shop = await expectStatus('코스튬 상점 목록', 'GET', '/costume-shop/items', undefined, 200);
+  const hatItem = (shop.body?.data?.items ?? []).find((i) => i.costumeId === HAT);
+  check(
+    '상점에 캡 모자 ₽500',
+    hatItem?.price === 500,
+    `items=${JSON.stringify(shop.body?.data?.items)}`,
+  );
+  await expectStatus(
+    '안 파는 코스튬 구매 거부',
+    'POST',
+    '/users/me/costumes/top_0001/buy',
+    undefined,
+    400,
+  );
+
+  setMoney(499);
+  await expectStatus('돈 부족 구매 거부', 'POST', `/users/me/costumes/${HAT}/buy`, undefined, 400);
+  check(
+    'DB: 돈 부족이면 소유도 롤백',
+    ownsHat() === '0' && moneyOf() === 499,
+    `owned=${ownsHat()} money=${moneyOf()}`,
+  );
+
+  setMoney(1000);
+  const auditBefore = buyAudits();
+  const burst = await Promise.all(
+    Array.from({ length: 5 }, () => req('POST', `/users/me/costumes/${HAT}/buy`)),
+  );
+  const statuses = burst.map((r) => r.status).sort();
+  check(
+    '구매 연타 5건: 200 1건·409 4건',
+    statuses.join(',') === '200,409,409,409,409',
+    `statuses=${statuses}`,
+  );
+  check('DB: 연타해도 돈 1번만 차감', moneyOf() === 500, `money=${moneyOf()}`);
+  check('DB: 연타해도 소유 1행', ownsHat() === '1', `owned=${ownsHat()}`);
+  check('DB: 구매 audit 1행', buyAudits() === auditBefore + 1, `${auditBefore} → ${buyAudits()}`);
+  await expectStatus(
+    '이미 가진 코스튬 재구매 409',
+    'POST',
+    `/users/me/costumes/${HAT}/buy`,
+    undefined,
+    409,
+  );
+  check('DB: 재구매 거부 뒤 돈 그대로', moneyOf() === 500, `money=${moneyOf()}`);
+
+  const before = equipRows();
+  const withHat = { ...costume, hat: slot(HAT, 'color_0012', 'color_0011') };
+  await expectStatus(
+    '옷가게에서 모자 착용',
+    'PUT',
+    '/users/me/equip',
+    { station: 'boutique', equip: withHat },
+    200,
+  );
+  check(
+    'DB: 모자 행 추가',
+    equipRows() === `${before},hat=${HAT}:color_0012:color_0011`.split(',').sort().join(','),
+    `equip=${equipRows()}`,
+  );
+  {
+    const me = await req('GET', '/users/me');
+    check(
+      '내 정보 equip에 모자',
+      me.body?.data?.equip?.hat?.costumeId === HAT,
+      `equip=${JSON.stringify(me.body?.data?.equip)}`,
+    );
+  }
+  await expectStatus(
+    '옷가게에서 모자 벗기',
+    'PUT',
+    '/users/me/equip',
+    { station: 'boutique', equip: costume },
+    200,
+  );
+  check('DB: 빠진 부위 행 삭제', equipRows() === before, `equip=${equipRows()}`);
+
+  await expectStatus(
+    '옷가게에서 머리 변경 거부',
+    'PUT',
+    '/users/me/equip',
+    { station: 'boutique', equip: { ...costume, hair: slot('hair_0002', 'color_0005') } },
+    400,
+  );
+  await expectStatus(
+    '미용실에서 상의 색 변경 거부',
+    'PUT',
+    '/users/me/equip',
+    { station: 'salon', equip: { ...costume, top: slot('top_0001', 'color_0012', 'color_0012') } },
+    400,
+  );
+  check('DB: 거부된 저장은 착용 그대로', equipRows() === before, `equip=${equipRows()}`);
+  await expectStatus(
+    'station 없는 옛 body 거부',
+    'PUT',
+    '/users/me/equip',
+    { equip: costume },
+    400,
+  );
+  await expectStatus(
+    '미용실에서 머리 변경',
+    'PUT',
+    '/users/me/equip',
+    { station: 'salon', equip: { ...costume, hair: slot('hair_0002', 'color_0005') } },
+    200,
+  );
+  check(
+    'DB: 머리 변경 반영',
+    equipRows().includes('hair=hair_0002:color_0005:-'),
+    `equip=${equipRows()}`,
+  );
+
+  sql(`delete from user_costume where account_id=${accountId} and costume_id='${HAT}'`);
+  await expectStatus(
+    '안 가진 코스튬 착용 거부',
+    'PUT',
+    '/users/me/equip',
+    {
+      station: 'boutique',
+      equip: {
+        ...costume,
+        hair: slot('hair_0002', 'color_0005'),
+        hat: slot(HAT, 'color_0012', 'color_0011'),
+      },
+    },
+    400,
+  );
+  check('DB: 안 가진 코스튬 착용 안 됨', !equipRows().includes('hat='), `equip=${equipRows()}`);
+}
 
 // ─────────────────── 사파리 티켓 ───────────────────
 console.log('\n--- 사파리 티켓 ---');
@@ -800,13 +960,7 @@ console.log('\n--- 마휘핑 폼 변경 ---');
 
   const shiny = afGive('0869', true);
   afSetMoney(600);
-  const badId = await expectStatus(
-    '없는 폼 ID',
-    'POST',
-    afForm(shiny),
-    { formId: '0869-63' },
-    400,
-  );
+  const badId = await expectStatus('없는 폼 ID', 'POST', afForm(shiny), { formId: '0869-63' }, 400);
   check(
     '없는 폼 ID code',
     badId.body?.code === 'FORM_CHANGE_NOT_AVAILABLE',
