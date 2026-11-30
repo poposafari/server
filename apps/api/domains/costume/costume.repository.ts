@@ -7,7 +7,6 @@ export class CostumeRepository {
     return db
       .select({
         costumeId: userCostume.costumeId,
-        isEquipped: userCostume.isEquipped,
       })
       .from(userCostume)
       .where(eq(userCostume.accountId, accountId));
