@@ -21,7 +21,7 @@
 import bcrypt from 'bcrypt';
 import { and, eq, like, inArray } from 'drizzle-orm';
 import { db } from '../lib/db';
-import { account, user, userCostume, userItem } from '../lib/schema';
+import { account, user, userEquip, userItem } from '../lib/schema';
 import { PokemonGender } from '../lib/types';
 
 const PREFIX = process.env.PREFIX ?? 'loadtest';
@@ -33,6 +33,23 @@ const BASE_Y = Number(process.env.BASE_Y ?? 20);
 const SPAN = Number(process.env.SPAN ?? 20);
 const DROP = process.env.DROP === '1';
 const SALT_ROUNDS = 10;
+
+const DEFAULT_EQUIP = {
+  m: [
+    { slot: 'skin', costumeId: 'skin_0001', colorA: 'color_0001', colorB: null },
+    { slot: 'hair', costumeId: 'hair_0001', colorA: 'color_0005', colorB: null },
+    { slot: 'top', costumeId: 'top_0001', colorA: 'color_0011', colorB: 'color_0012' },
+    { slot: 'bottom', costumeId: 'bottom_0001', colorA: 'color_0013', colorB: null },
+    { slot: 'bag', costumeId: 'bag_0001', colorA: 'color_0012', colorB: 'color_0014' },
+  ],
+  f: [
+    { slot: 'skin', costumeId: 'skin_0001', colorA: 'color_0001', colorB: null },
+    { slot: 'hair', costumeId: 'hair_0004', colorA: 'color_0005', colorB: null },
+    { slot: 'top', costumeId: 'top_0002', colorA: 'color_0023', colorB: null },
+    { slot: 'bottom', costumeId: 'bottom_0002', colorA: 'color_0024', colorB: null },
+    { slot: 'bag', costumeId: 'bag_0002', colorA: 'color_0012', colorB: 'color_0014' },
+  ],
+};
 
 const pad = (n: number) => String(n).padStart(4, '0');
 const providerIdOf = (i: number) => `${PREFIX}${pad(i)}`;
@@ -49,7 +66,7 @@ async function drop() {
     return;
   }
   const ids = rows.map((r) => r.id);
-  // user/user_costume/user_item 은 account FK on delete cascade
+  // user/user_equip/user_item 은 account FK on delete cascade
   await db.delete(account).where(inArray(account.id, ids));
   console.log(`[drop] ${ids.length}개 계정 삭제 (prefix=${PREFIX})`);
 }
@@ -94,13 +111,9 @@ async function seed() {
           lastY: y,
         });
 
-        await tx.insert(userCostume).values(
-          ['skin_0', `${g}_hair_0_c0`, `${g}_outfit_0`].map((costumeId) => ({
-            accountId: acc.id,
-            costumeId,
-            isEquipped: true,
-          })),
-        );
+        await tx
+          .insert(userEquip)
+          .values(DEFAULT_EQUIP[g].map((item) => ({ accountId: acc.id, ...item })));
 
         await tx.insert(userItem).values({
           accountId: acc.id,
