@@ -5,9 +5,11 @@ import {
   CostumeBody,
   CostumeData,
   CostumeSlot,
+  EquipSlotData,
   PALETTE_GROUPS,
   PaletteData,
   PaletteGroup,
+  UserEquipData,
 } from '../types/game.type';
 
 type Row = Record<string, string>;
@@ -15,7 +17,7 @@ type Row = Record<string, string>;
 const COSTUME_ID = /^(skin|hair|top|bottom|bag|hat)_\d{4}$/;
 const COLOR_ID = /^color_\d{4}$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
-const REQUIRED_DEFAULT_SLOTS: CostumeSlot[] = ['skin', 'hair', 'top', 'bottom'];
+export const REQUIRED_DEFAULT_SLOTS: CostumeSlot[] = ['skin', 'hair', 'top', 'bottom'];
 
 function fail(file: string, id: string, reason: string): never {
   throw new Error(`[${file}] ${id || '(empty id)'}: ${reason}`);
@@ -120,4 +122,54 @@ export function parseCostumeRows(
     });
   });
   return out;
+}
+
+export interface CostumeLookup {
+  getCostume(id: string): CostumeData | undefined;
+  getPaletteColor(id: string): PaletteData | undefined;
+}
+
+function checkColor(
+  lookup: CostumeLookup,
+  slot: CostumeSlot,
+  label: string,
+  colorId: string | null,
+  needed: boolean,
+): string | null {
+  if (!needed) return colorId === null ? null : `${slot}.${label} must be empty`;
+  if (colorId === null) return `${slot}.${label} is required`;
+  const color = lookup.getPaletteColor(colorId);
+  if (!color) return `${slot}.${label} unknown color "${colorId}"`;
+  if (color.group !== paletteGroupOf(slot)) return `${slot}.${label} wrong color group`;
+  return null;
+}
+
+function checkSlot(
+  lookup: CostumeLookup,
+  slot: CostumeSlot,
+  item: EquipSlotData,
+  body: AvatarBody,
+): string | null {
+  const costume = lookup.getCostume(item.costumeId);
+  if (!costume) return `${slot}: unknown costume "${item.costumeId}"`;
+  if (costume.slot !== slot) return `${slot}: "${item.costumeId}" is a ${costume.slot}`;
+  if (!costume.isDefault) return `${slot}: "${item.costumeId}" is not a default costume`;
+  if (!isWearableBy(costume, body)) return `${slot}: "${item.costumeId}" does not fit body ${body}`;
+  return (
+    checkColor(lookup, slot, 'colorA', item.colorA, costume.ramps >= 1) ??
+    checkColor(lookup, slot, 'colorB', item.colorB, costume.ramps === 2)
+  );
+}
+
+export function validateSignupEquip(
+  lookup: CostumeLookup,
+  equip: UserEquipData,
+  body: AvatarBody,
+): string | null {
+  const missing = REQUIRED_DEFAULT_SLOTS.find((slot) => !equip[slot]);
+  if (missing) return `${missing} is required`;
+  return COSTUME_SLOTS.reduce<string | null>((error, slot) => {
+    const item = equip[slot];
+    return error ?? (item ? checkSlot(lookup, slot, item, body) : null);
+  }, null);
 }

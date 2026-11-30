@@ -233,7 +233,6 @@ export enum PokedexStatus {
 }
 
 export const UserStartLocation: UserLocationData = { map: 's000', x: 34, y: 34 };
-export const UserAvatarParts: (keyof UserCostumeData)[] = ['skin', 'hair', 'outfit'];
 
 export const S000_MAP_ID = 's000';
 export const POST_S000_LOCATION: UserLocationData = { map: 'p001', x: 50, y: 30 };
@@ -282,11 +281,13 @@ export interface UserLocationData {
   y: number;
 }
 
-export interface UserCostumeData {
-  skin: string;
-  hair: string;
-  outfit: string;
+export interface EquipSlotData {
+  costumeId: string;
+  colorA: string | null;
+  colorB: string | null;
 }
+
+export type UserEquipData = Partial<Record<CostumeSlot, EquipSlotData>>;
 
 export interface UserPcSettingsData {
   background: [number, number][];

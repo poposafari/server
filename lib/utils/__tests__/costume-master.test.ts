@@ -1,7 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
-import { isWearableBy, parseCostumeRows, parsePaletteRows } from '../costume-master';
+import {
+  isWearableBy,
+  parseCostumeRows,
+  parsePaletteRows,
+  validateSignupEquip,
+} from '../costume-master';
 
 const MASTER_DIR = path.join(__dirname, '../../master');
 
@@ -116,5 +121,93 @@ describe('isWearableBy', () => {
     expect(isWearableBy({ body: 'm' }, 'f')).toBe(false);
     expect(isWearableBy({ body: 'both' }, 'f')).toBe(true);
     expect(isWearableBy({ body: 'any' }, 'm')).toBe(true);
+  });
+});
+
+describe('validateSignupEquip', () => {
+  const palette = basePalette();
+  const costumes = parseCostumeRows(
+    [
+      ...requiredDefaults(),
+      costumeRow({ id: 'top_0002', slot: 'top', is_default: 'TRUE', body: 'm' }),
+      costumeRow({ id: 'top_0003', slot: 'top' }),
+      costumeRow({
+        id: 'bag_0001',
+        slot: 'bag',
+        is_default: 'TRUE',
+        ramps: '2',
+        default_b: 'color_0001',
+      }),
+    ],
+    palette,
+  );
+  const lookup = {
+    getCostume: (id: string) => costumes.get(id),
+    getPaletteColor: (id: string) => palette.get(id),
+  };
+  const item = (costumeId: string, colorA: string | null = 'color_0001', colorB = null) => ({
+    costumeId,
+    colorA,
+    colorB: colorB as string | null,
+  });
+  const valid = () => ({
+    skin: item('skin_0001', 'color_0002'),
+    hair: item('hair_0001'),
+    top: item('top_0009'),
+    bottom: item('bottom_0001'),
+  });
+
+  it('accepts the four required slots and an optional bag', () => {
+    expect(validateSignupEquip(lookup, valid(), 'f')).toBeNull();
+    expect(
+      validateSignupEquip(
+        lookup,
+        { ...valid(), bag: { costumeId: 'bag_0001', colorA: 'color_0001', colorB: 'color_0001' } },
+        'f',
+      ),
+    ).toBeNull();
+  });
+  it('requires skin, hair, top and bottom', () => {
+    const { bottom: _bottom, ...rest } = valid();
+    expect(validateSignupEquip(lookup, rest, 'm')).toBe('bottom is required');
+  });
+  it('rejects unknown, wrong-slot, non-default and wrong-body costumes', () => {
+    expect(validateSignupEquip(lookup, { ...valid(), top: item('top_9999') }, 'm')).toContain(
+      'unknown costume',
+    );
+    expect(validateSignupEquip(lookup, { ...valid(), top: item('hair_0001') }, 'm')).toContain(
+      'is a hair',
+    );
+    expect(validateSignupEquip(lookup, { ...valid(), top: item('top_0003') }, 'm')).toContain(
+      'not a default',
+    );
+    expect(validateSignupEquip(lookup, { ...valid(), top: item('top_0002') }, 'f')).toContain(
+      'does not fit',
+    );
+  });
+  it('checks color count and group against ramps', () => {
+    expect(validateSignupEquip(lookup, { ...valid(), top: item('top_0009', null) }, 'm')).toBe(
+      'top.colorA is required',
+    );
+    expect(
+      validateSignupEquip(
+        lookup,
+        { ...valid(), top: { costumeId: 'top_0009', colorA: 'color_0001', colorB: 'color_0001' } },
+        'm',
+      ),
+    ).toBe('top.colorB must be empty');
+    expect(
+      validateSignupEquip(lookup, { ...valid(), skin: item('skin_0001', 'color_0001') }, 'm'),
+    ).toBe('skin.colorA wrong color group');
+    expect(
+      validateSignupEquip(lookup, { ...valid(), hair: item('hair_0001', 'color_9999') }, 'm'),
+    ).toContain('unknown color');
+    expect(
+      validateSignupEquip(
+        lookup,
+        { ...valid(), bag: { costumeId: 'bag_0001', colorA: 'color_0001', colorB: null } },
+        'm',
+      ),
+    ).toBe('bag.colorB is required');
   });
 });
