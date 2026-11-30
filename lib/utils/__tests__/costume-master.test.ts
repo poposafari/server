@@ -5,6 +5,7 @@ import {
   isWearableBy,
   parseCostumeRows,
   parsePaletteRows,
+  parseVehicleRows,
   validateSignupEquip,
 } from '../costume-master';
 
@@ -36,6 +37,20 @@ const costumeRow = (over: Record<string, string> = {}) => ({
   is_default: 'FALSE',
   default_a: 'color_0001',
   default_b: '',
+  layer_up: 'default',
+  layer_down: 'default',
+  layer_left: 'default',
+  layer_right: 'default',
+  ...over,
+});
+
+const vehicleRow = (over: Record<string, string> = {}) => ({
+  id: 'vehicle_0001',
+  comment: '',
+  layer_up: 'back',
+  layer_down: 'front',
+  layer_left: 'front',
+  layer_right: 'front',
   ...over,
 });
 
@@ -50,11 +65,12 @@ const requiredDefaults = () => [
 ];
 
 describe('costume master files', () => {
-  it('loads the real palette.csv and costume.csv without error', () => {
+  it('loads the real palette.csv, costume.csv and vehicle.csv without error', () => {
     const palette = parsePaletteRows(readCsv('palette.csv'));
     const costumes = parseCostumeRows(readCsv('costume.csv'), palette);
     expect(costumes.size).toBeGreaterThan(0);
     expect(palette.size).toBeGreaterThan(0);
+    expect(parseVehicleRows(readCsv('vehicle.csv')).size).toBeGreaterThan(0);
   });
 });
 
@@ -112,6 +128,42 @@ describe('parseCostumeRows', () => {
   it('requires a default skin, hair, top and bottom for each body', () => {
     const rows = requiredDefaults().map((r) => (r.slot === 'top' ? { ...r, body: 'm' } : r));
     expect(() => parseCostumeRows(rows, basePalette())).toThrow('no default top for body "f"');
+  });
+  it('reads the four direction layers', () => {
+    const c = parseCostumeRows(
+      [...requiredDefaults(), costumeRow({ id: 'bag_0001', slot: 'bag', layer_down: 'back' })],
+      basePalette(),
+    );
+    expect(c.get('bag_0001')?.layers).toEqual({
+      up: 'default',
+      down: 'back',
+      left: 'default',
+      right: 'default',
+    });
+  });
+  it('rejects an unknown or missing layer value', () => {
+    expect(() =>
+      parseCostumeRows([...requiredDefaults(), costumeRow({ layer_up: 'top' })], basePalette()),
+    ).toThrow('layer_up');
+    expect(() =>
+      parseCostumeRows([...requiredDefaults(), costumeRow({ layer_left: '' })], basePalette()),
+    ).toThrow('layer_left');
+  });
+});
+
+describe('parseVehicleRows', () => {
+  it('parses a valid sheet', () => {
+    expect(parseVehicleRows([vehicleRow()]).get('vehicle_0001')?.layers).toEqual({
+      up: 'back',
+      down: 'front',
+      left: 'front',
+      right: 'front',
+    });
+  });
+  it('rejects a bad id, a duplicate id or a costume-only layer value', () => {
+    expect(() => parseVehicleRows([vehicleRow({ id: 'bike_0001' })])).toThrow('vehicle_0001');
+    expect(() => parseVehicleRows([vehicleRow(), vehicleRow()])).toThrow('duplicate');
+    expect(() => parseVehicleRows([vehicleRow({ layer_down: 'default' })])).toThrow('layer_down');
   });
 });
 

@@ -1,6 +1,9 @@
 import {
+  AVATAR_DIRECTIONS,
   AvatarBody,
+  AvatarDirection,
   COSTUME_BODIES,
+  COSTUME_LAYER_ZONES,
   COSTUME_SLOTS,
   CostumeBody,
   CostumeData,
@@ -10,12 +13,15 @@ import {
   PaletteData,
   PaletteGroup,
   UserEquipData,
+  VEHICLE_LAYER_ZONES,
+  VehicleData,
 } from '../types/game.type';
 
 type Row = Record<string, string>;
 
 const COSTUME_ID = /^(skin|hair|top|bottom|bag|hat)_\d{4}$/;
 const COLOR_ID = /^color_\d{4}$/;
+const VEHICLE_ID = /^vehicle_\d{4}$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 export const REQUIRED_DEFAULT_SLOTS: CostumeSlot[] = ['skin', 'hair', 'top', 'bottom'];
 
@@ -26,6 +32,25 @@ function fail(file: string, id: string, reason: string): never {
 function strictBool(file: string, id: string, col: string, v: string): boolean {
   if (v !== 'TRUE' && v !== 'FALSE') fail(file, id, `${col} must be TRUE or FALSE, got "${v}"`);
   return v === 'TRUE';
+}
+
+function parseLayers<Z extends string>(
+  file: string,
+  id: string,
+  r: Row,
+  zones: readonly Z[],
+): Record<AvatarDirection, Z> {
+  return AVATAR_DIRECTIONS.reduce(
+    (acc, dir) => {
+      const v = r[`layer_${dir}`];
+      if (!(zones as readonly string[]).includes(v)) {
+        fail(file, id, `layer_${dir} must be one of ${zones.join('/')}, got "${v}"`);
+      }
+      acc[dir] = v as Z;
+      return acc;
+    },
+    {} as Record<AvatarDirection, Z>,
+  );
 }
 
 export function paletteGroupOf(slot: CostumeSlot): PaletteGroup {
@@ -111,6 +136,7 @@ export function parseCostumeRows(
       isDefault,
       defaultA,
       defaultB,
+      layers: parseLayers(file, id, r, COSTUME_LAYER_ZONES),
     });
   });
 
@@ -119,6 +145,22 @@ export function parseCostumeRows(
     REQUIRED_DEFAULT_SLOTS.forEach((slot) => {
       const found = all.some((c) => c.slot === slot && c.isDefault && isWearableBy(c, avatarBody));
       if (!found) fail(file, slot, `no default ${slot} for body "${avatarBody}"`);
+    });
+  });
+  return out;
+}
+
+export function parseVehicleRows(rows: Row[]): Map<string, VehicleData> {
+  const file = 'vehicle.csv';
+  const out = new Map<string, VehicleData>();
+  rows.forEach((r) => {
+    const id = r.id ?? '';
+    if (!VEHICLE_ID.test(id)) fail(file, id, 'id must look like vehicle_0001');
+    if (out.has(id)) fail(file, id, 'duplicate id');
+    out.set(id, {
+      id,
+      comment: r.comment ?? '',
+      layers: parseLayers(file, id, r, VEHICLE_LAYER_ZONES),
     });
   });
   return out;

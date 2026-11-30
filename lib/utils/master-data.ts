@@ -3,7 +3,7 @@ import path from 'path';
 import { parse } from 'csv-parse/sync';
 import { CostumeData, ItemData, MapData, PaletteData, PokemonData } from 'lib/types';
 import { logger } from './logger';
-import { parseCostumeRows, parsePaletteRows } from './costume-master';
+import { parseCostumeRows, parsePaletteRows, parseVehicleRows } from './costume-master';
 
 /**
  * Python 스타일의 리스트 문자열("['a', 'b']")을 JS 배열로 변환
@@ -66,6 +66,7 @@ class MasterDataService {
         this.readCsv(path.join(baseDir, 'costume.csv')),
         this.palette,
       );
+      parseVehicleRows(this.readCsv(path.join(baseDir, 'vehicle.csv')));
       this.isLoaded = true;
       logger.info('StaticStorage loaded successfully.');
     } catch (error) {

@@ -49,6 +49,12 @@ export type CostumeBody = (typeof COSTUME_BODIES)[number];
 export type AvatarBody = 'm' | 'f';
 export const PALETTE_GROUPS = ['skin', 'dye'] as const;
 export type PaletteGroup = (typeof PALETTE_GROUPS)[number];
+export const AVATAR_DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
+export type AvatarDirection = (typeof AVATAR_DIRECTIONS)[number];
+export const COSTUME_LAYER_ZONES = ['back', 'default', 'front'] as const;
+export type CostumeLayerZone = (typeof COSTUME_LAYER_ZONES)[number];
+export const VEHICLE_LAYER_ZONES = ['back', 'front'] as const;
+export type VehicleLayerZone = (typeof VEHICLE_LAYER_ZONES)[number];
 
 export interface CostumeData {
   id: string;
@@ -60,6 +66,13 @@ export interface CostumeData {
   isDefault: boolean;
   defaultA: string | null;
   defaultB: string | null;
+  layers: Record<AvatarDirection, CostumeLayerZone>;
+}
+
+export interface VehicleData {
+  id: string;
+  comment: string;
+  layers: Record<AvatarDirection, VehicleLayerZone>;
 }
 
 export interface PaletteData {

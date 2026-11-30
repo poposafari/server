@@ -119,6 +119,19 @@ COSTUME_MAPPING: list[tuple[str, str | None, any]] = [
     ("is_default",  "isDefault",   _bool),
     ("default_a",   "defaultA",    _opt_str),
     ("default_b",   "defaultB",    _opt_str),
+    ("layer_up",    "layers.up",    _str),
+    ("layer_down",  "layers.down",  _str),
+    ("layer_left",  "layers.left",  _str),
+    ("layer_right", "layers.right", _str),
+]
+
+VEHICLE_MAPPING: list[tuple[str, str | None, any]] = [
+    ("id",          None,           None),
+    ("comment",     "comment",      _str),
+    ("layer_up",    "layers.up",    _str),
+    ("layer_down",  "layers.down",  _str),
+    ("layer_left",  "layers.left",  _str),
+    ("layer_right", "layers.right", _str),
 ]
 
 PALETTE_MAPPING: list[tuple[str, str | None, any]] = [
@@ -136,6 +149,7 @@ MAPPINGS: dict[str, list[tuple[str, str | None, any]]] = {
     "pokemon": POKEMON_MAPPING,
     "costume": COSTUME_MAPPING,
     "palette": PALETTE_MAPPING,
+    "vehicle": VEHICLE_MAPPING,
 }
 
 
