@@ -74,7 +74,7 @@ export class CostumeService {
   async saveEquip(authId: string, station: EquipStation, equip: UserEquipData) {
     const accountId = Number(authId);
 
-    return db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx) => {
       const [profile] = await tx
         .select({ gender: user.gender })
         .from(user)
@@ -139,12 +139,13 @@ export class CostumeService {
         ),
       );
 
-      const saved: UserEquipData = {};
+      const result: UserEquipData = {};
       rows.forEach(({ slot, costumeId, colorA, colorB }) => {
-        saved[slot] = { costumeId, colorA, colorB };
+        result[slot] = { costumeId, colorA, colorB };
       });
-      await setUserStateCostume(authId, JSON.stringify(saved));
-      return { equip: saved };
+      return result;
     });
+    await setUserStateCostume(authId, JSON.stringify(saved));
+    return { equip: saved };
   }
 }
