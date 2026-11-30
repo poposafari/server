@@ -2,9 +2,12 @@ import { AppError } from '@poposerver/lib/utils/error';
 import {
   AppErrorCode,
   AppErrorMessage,
+  AvatarBody,
   PokemonGender,
   UserStartLocation,
 } from '@poposerver/lib/types';
+import { MasterData } from '@poposerver/lib/utils/master-data';
+import { validateSignupEquip } from '@poposerver/lib/utils/costume-master';
 import { initPosition, setUserState } from '@poposerver/lib/state';
 import { computeSafariTicketState } from '@poposerver/lib/constants/safari-ticket';
 import { userExpProgress } from '@poposerver/lib/utils/user-exp-curve';
@@ -39,25 +42,24 @@ export class UserService {
     }
 
     const genderNum = dto.gender === 'male' ? PokemonGender.MALE : PokemonGender.FEMALE;
-    const genderPrefix = dto.gender === 'male' ? 'm' : 'f';
+    const body: AvatarBody = dto.gender === 'male' ? 'm' : 'f';
 
-    const costumeIds = [
-      dto.costume.skin,
-      `${genderPrefix}_${dto.costume.hair}`,
-      `${genderPrefix}_${dto.costume.outfit}`,
-    ];
+    const equipError = validateSignupEquip(MasterData, dto.costume, body);
+    if (equipError) {
+      throw new AppError(`Invalid costume: ${equipError}`, 400, AppErrorCode.DTO_INVALID);
+    }
 
     const { map: lastMapId, x, y } = UserStartLocation;
 
     try {
-      await this.userRepo.createWithCostumes(
+      await this.userRepo.createWithEquip(
         accountId,
         dto.nickname,
         genderNum,
         lastMapId,
         x,
         y,
-        costumeIds,
+        dto.costume,
       );
     } catch (error: any) {
       if (error.code === '23505') {
@@ -86,15 +88,8 @@ export class UserService {
       throw new AppError(AppErrorMessage.USER_NOT_FOUND, 404, AppErrorCode.USER_NOT_FOUND);
     }
 
-    const {
-      equippedCostumes,
-      party,
-      itemSlots,
-      essentialItems,
-      pokedex,
-      pokedexRewards,
-      pokemonBoxCount,
-    } = result;
+    const { equip, party, itemSlots, essentialItems, pokedex, pokedexRewards, pokemonBoxCount } =
+      result;
     const { safariTicketRegenAt, exp, ...profileRest } = result.profile;
     const profile = { ...profileRest, trainer: userExpProgress(exp) };
     const safariTicket = computeSafariTicketState(safariTicketRegenAt, new Date());
@@ -110,7 +105,7 @@ export class UserService {
     await setUserState(authId, {
       nickname: profile.nickname,
       gender: String(profile.gender),
-      costume: JSON.stringify(equippedCostumes),
+      costume: JSON.stringify(equip),
       socketId: '',
       'pet:pokedexId': petLeader ? String(petLeader.pokedexId) : '',
       'pet:isShiny': petLeader?.isShiny ? '1' : '0',
@@ -121,7 +116,7 @@ export class UserService {
 
     return {
       profile,
-      equippedCostumes,
+      equip,
       party,
       itemSlots,
       essentialItems,

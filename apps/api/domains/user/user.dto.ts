@@ -1,3 +1,5 @@
+import { UserEquipData } from '@poposerver/lib/types';
+
 export interface CreateUserRes {
   success: true;
   data: null;
@@ -21,7 +23,7 @@ export interface UserGameDataRes {
         expMax: number;
       };
     };
-    equippedCostumes: { costumeId: string }[];
+    equip: UserEquipData;
     party: {
       id: number;
       pokedexId: number;

@@ -2,7 +2,7 @@ import { db } from '@poposerver/lib/db';
 import { countBoxPokemon } from '@poposerver/lib/utils/box-count';
 import {
   user,
-  userCostume,
+  userEquip,
   userPokemon,
   userItem,
   userPokedex,
@@ -10,6 +10,7 @@ import {
 } from '@poposerver/lib/schema';
 import { SAFARI_TICKET_REGEN_INTERVAL_MS } from '@poposerver/lib/constants/safari-ticket';
 import { BALL_IDS } from '@poposerver/lib/constants/ball';
+import { COSTUME_SLOTS, CostumeSlot, UserEquipData } from '@poposerver/lib/types';
 import { eq, and, or, isNotNull, like, inArray } from 'drizzle-orm';
 
 export class UserRepository {
@@ -31,14 +32,14 @@ export class UserRepository {
     return result ?? null;
   }
 
-  async createWithCostumes(
+  async createWithEquip(
     accountId: number,
     nickname: string,
     gender: number,
     lastMapId: string,
     lastX: number,
     lastY: number,
-    costumeIds: string[],
+    equip: UserEquipData,
   ) {
     await db.transaction(async (tx) => {
       await tx.insert(user).values({
@@ -51,12 +52,11 @@ export class UserRepository {
         safariTicketRegenAt: new Date(Date.now() - SAFARI_TICKET_REGEN_INTERVAL_MS),
       });
 
-      await tx.insert(userCostume).values(
-        costumeIds.map((costumeId) => ({
-          accountId,
-          costumeId,
-          isEquipped: true,
-        })),
+      await tx.insert(userEquip).values(
+        COSTUME_SLOTS.flatMap((slot) => {
+          const item = equip[slot];
+          return item ? [{ accountId, slot, ...item }] : [];
+        }),
       );
 
       await tx.insert(userItem).values({
@@ -89,12 +89,19 @@ export class UserRepository {
     if (!profile) return null;
 
     // 2. 착용 코스튬 조회
-    const equippedCostumes = await db
+    const equipRows = await db
       .select({
-        costumeId: userCostume.costumeId,
+        slot: userEquip.slot,
+        costumeId: userEquip.costumeId,
+        colorA: userEquip.colorA,
+        colorB: userEquip.colorB,
       })
-      .from(userCostume)
-      .where(and(eq(userCostume.accountId, accountId), eq(userCostume.isEquipped, true)));
+      .from(userEquip)
+      .where(eq(userEquip.accountId, accountId));
+    const equip: UserEquipData = {};
+    equipRows.forEach(({ slot, ...item }) => {
+      if ((COSTUME_SLOTS as readonly string[]).includes(slot)) equip[slot as CostumeSlot] = item;
+    });
 
     // 3. 파티 포켓몬 조회
     const party = await db
@@ -167,7 +174,7 @@ export class UserRepository {
 
     return {
       profile,
-      equippedCostumes,
+      equip,
       party,
       itemSlots,
       essentialItems,

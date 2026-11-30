@@ -3,6 +3,14 @@ import { GLOBAL_NICKNAME_REGEX } from '@poposerver/lib/types';
 
 const RESERVED_WORDS = ['admin', 'null', 'undefined'];
 
+const equipSlotSchema = z
+  .object({
+    costumeId: z.string().max(20),
+    colorA: z.string().max(12).nullable().default(null),
+    colorB: z.string().max(12).nullable().default(null),
+  })
+  .strict();
+
 export const createUserSchema = z.object({
   nickname: z
     .string()
@@ -15,11 +23,16 @@ export const createUserSchema = z.object({
       'Nickname contains reserved word',
     ),
   gender: z.enum(['male', 'female']),
-  costume: z.object({
-    skin: z.string().regex(/^skin_\d+$/, 'Invalid skin format. Expected: skin_0'),
-    hair: z.string().regex(/^hair_\d+_c\d+$/, 'Invalid hair format. Expected: hair_0_c0'),
-    outfit: z.string().regex(/^outfit_\d+$/, 'Invalid outfit format. Expected: outfit_0'),
-  }),
+  costume: z
+    .object({
+      skin: equipSlotSchema,
+      hair: equipSlotSchema,
+      top: equipSlotSchema,
+      bottom: equipSlotSchema,
+      bag: equipSlotSchema.optional(),
+      hat: equipSlotSchema.optional(),
+    })
+    .strict(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
