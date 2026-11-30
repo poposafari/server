@@ -53,6 +53,23 @@ function parseLayers<Z extends string>(
   );
 }
 
+function parseNumber(
+  file: string,
+  id: string,
+  r: Row,
+  col: string,
+  rule: { integer?: boolean; min?: number; positive?: boolean },
+): number {
+  const raw = (r[col] ?? '').trim();
+  const v = Number(raw);
+  if (raw === '' || !Number.isFinite(v)) fail(file, id, `${col} must be a number, got "${raw}"`);
+  if (rule.integer && !Number.isInteger(v))
+    fail(file, id, `${col} must be an integer, got "${raw}"`);
+  if (rule.min !== undefined && v < rule.min) fail(file, id, `${col} must be >= ${rule.min}`);
+  if (rule.positive && v <= 0) fail(file, id, `${col} must be > 0`);
+  return v;
+}
+
 export function paletteGroupOf(slot: CostumeSlot): PaletteGroup {
   return slot === 'skin' ? 'skin' : 'dye';
 }
@@ -157,10 +174,20 @@ export function parseVehicleRows(rows: Row[]): Map<string, VehicleData> {
     const id = r.id ?? '';
     if (!VEHICLE_ID.test(id)) fail(file, id, 'id must look like vehicle_0001');
     if (out.has(id)) fail(file, id, 'duplicate id');
+    const animFrames = parseNumber(file, id, r, 'anim_frames', { integer: true, min: 0 });
+    const animFps = parseNumber(file, id, r, 'anim_fps', { integer: true, min: 0 });
+    if (animFrames > 0 && animFps === 0)
+      fail(file, id, 'anim_fps must be > 0 when anim_frames > 0');
     out.set(id, {
       id,
       comment: r.comment ?? '',
       layers: parseLayers(file, id, r, VEHICLE_LAYER_ZONES),
+      frameWidth: parseNumber(file, id, r, 'frame_w', { integer: true, min: 1 }),
+      frameHeight: parseNumber(file, id, r, 'frame_h', { integer: true, min: 1 }),
+      scale: parseNumber(file, id, r, 'scale', { positive: true }),
+      offsetY: parseNumber(file, id, r, 'offset_y', {}),
+      animFrames,
+      animFps,
     });
   });
   return out;

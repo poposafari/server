@@ -51,6 +51,12 @@ const vehicleRow = (over: Record<string, string> = {}) => ({
   layer_down: 'front',
   layer_left: 'front',
   layer_right: 'front',
+  frame_w: '32',
+  frame_h: '32',
+  scale: '1',
+  offset_y: '0',
+  anim_frames: '0',
+  anim_fps: '0',
   ...over,
 });
 
@@ -164,6 +170,35 @@ describe('parseVehicleRows', () => {
     expect(() => parseVehicleRows([vehicleRow({ id: 'bike_0001' })])).toThrow('vehicle_0001');
     expect(() => parseVehicleRows([vehicleRow(), vehicleRow()])).toThrow('duplicate');
     expect(() => parseVehicleRows([vehicleRow({ layer_down: 'default' })])).toThrow('layer_down');
+  });
+  it('parses frame size, scale, offset and its own animation', () => {
+    const v = parseVehicleRows([
+      vehicleRow({
+        frame_w: '64',
+        frame_h: '64',
+        scale: '0.5',
+        offset_y: '6.5',
+        anim_frames: '4',
+        anim_fps: '8',
+      }),
+    ]).get('vehicle_0001');
+    expect(v).toMatchObject({
+      frameWidth: 64,
+      frameHeight: 64,
+      scale: 0.5,
+      offsetY: 6.5,
+      animFrames: 4,
+      animFps: 8,
+    });
+  });
+  it('rejects bad frame size, scale or animation values', () => {
+    expect(() => parseVehicleRows([vehicleRow({ frame_w: '' })])).toThrow('frame_w');
+    expect(() => parseVehicleRows([vehicleRow({ frame_h: '0' })])).toThrow('frame_h');
+    expect(() => parseVehicleRows([vehicleRow({ frame_w: '1.5' })])).toThrow('frame_w');
+    expect(() => parseVehicleRows([vehicleRow({ scale: '0' })])).toThrow('scale');
+    expect(() => parseVehicleRows([vehicleRow({ offset_y: 'x' })])).toThrow('offset_y');
+    expect(() => parseVehicleRows([vehicleRow({ anim_frames: '-1' })])).toThrow('anim_frames');
+    expect(() => parseVehicleRows([vehicleRow({ anim_frames: '4' })])).toThrow('anim_fps');
   });
 });
 

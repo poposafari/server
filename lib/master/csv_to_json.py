@@ -132,6 +132,12 @@ VEHICLE_MAPPING: list[tuple[str, str | None, any]] = [
     ("layer_down",  "layers.down",  _str),
     ("layer_left",  "layers.left",  _str),
     ("layer_right", "layers.right", _str),
+    ("frame_w",     "frameWidth",   _int),
+    ("frame_h",     "frameHeight",  _int),
+    ("scale",       "scale",        _float),
+    ("offset_y",    "offsetY",      _float),
+    ("anim_frames", "animFrames",   _int),
+    ("anim_fps",    "animFps",      _int),
 ]
 
 PALETTE_MAPPING: list[tuple[str, str | None, any]] = [

@@ -73,6 +73,12 @@ export interface VehicleData {
   id: string;
   comment: string;
   layers: Record<AvatarDirection, VehicleLayerZone>;
+  frameWidth: number;
+  frameHeight: number;
+  scale: number;
+  offsetY: number;
+  animFrames: number;
+  animFps: number;
 }
 
 export interface PaletteData {
