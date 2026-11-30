@@ -644,6 +644,23 @@ export class SocketApp implements Broadcaster {
         }
       });
 
+      let lastCostumeBroadcast: string | null = null;
+      socket.on('costume-change', async () => {
+        const { userId, roomId } = data;
+        if (!userId || !roomId) return;
+
+        try {
+          const state = await getUserState(userId);
+          if (!state || state.costume === lastCostumeBroadcast) return;
+          lastCostumeBroadcast = state.costume;
+          if (shouldSyncOtherPlayers(roomId)) {
+            socket.to(roomId).emit('other-costume-change', { userId, costume: state.costume });
+          }
+        } catch (error) {
+          logger.error(`[Socket] costume-change failed userId=${userId}:`, error);
+        }
+      });
+
       socket.on('pet-change', async (payload: unknown) => {
         const userId = data.userId;
         const roomId = data.roomId;
