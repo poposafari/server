@@ -12,12 +12,15 @@ server/lib/master/*.csv → client/public/master/*.json
 import ast
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Callable
 
 MASTER_DIR = Path(__file__).parent
-CLIENT_MASTER_DIR = MASTER_DIR.parents[2] / "client" / "public" / "master"
+CLIENT_MASTER_DIR = Path(
+    os.environ.get("CLIENT_MASTER_DIR", MASTER_DIR.parents[2] / "client" / "public" / "master")
+)
 
 # ── 변환 함수 ───────────────────────────────────────────────────
 def _bool(v: str) -> bool:
@@ -31,6 +34,10 @@ def _float(v: str) -> float:
 
 def _str(v: str) -> str:
     return v.strip()
+
+def _opt_str(v: str) -> str | None:
+    s = v.strip()
+    return s if s else None
 
 _SMART_QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
@@ -102,14 +109,41 @@ POKEMON_MAPPING: list[tuple[str, str | None, any]] = [
     ("base_exp",     "baseExp",       _int),
 ]
 
+COSTUME_MAPPING: list[tuple[str, str | None, any]] = [
+    ("id",          None,          None),
+    ("comment",     "comment",     _str),
+    ("slot",        "slot",        _str),
+    ("body",        "body",        _str),
+    ("ramps",       "ramps",       _int),
+    ("covers_hair", "coversHair",  _bool),
+    ("is_default",  "isDefault",   _bool),
+    ("default_a",   "defaultA",    _opt_str),
+    ("default_b",   "defaultB",    _opt_str),
+]
+
+PALETTE_MAPPING: list[tuple[str, str | None, any]] = [
+    ("id",      None,       None),
+    ("comment", "comment",  _str),
+    ("group",   "group",    _str),
+    ("c1",      "colors[]", _str),
+    ("c2",      "colors[]", _str),
+    ("c3",      "colors[]", _str),
+    ("c4",      "colors[]", _str),
+]
+
 MAPPINGS: dict[str, list[tuple[str, str | None, any]]] = {
     "item": ITEM_MAPPING,
     "pokemon": POKEMON_MAPPING,
+    "costume": COSTUME_MAPPING,
+    "palette": PALETTE_MAPPING,
 }
 
 
 def _set_nested(d: dict, path: str, value) -> None:
-    """점(".") 으로 구분된 경로를 따라 중첩 객체에 값을 저장한다."""
+    """점(".") 으로 구분된 경로를 따라 중첩 객체에 값을 저장한다. "[]"로 끝나면 리스트에 추가한다."""
+    if path.endswith("[]"):
+        d.setdefault(path[:-2], []).append(value)
+        return
     keys = path.split(".")
     cur = d
     for k in keys[:-1]:
