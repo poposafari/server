@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import { sessionAuthGuard } from '../../hooks/session-auth.hook';
 import { zodValidate } from '../../hooks/validate.hook';
-import { equipSchema } from '../user/user.schema';
 import { CostumeController } from './costume.controller';
 import { CostumeService } from './costume.service';
 import { CostumeRepository } from './costume.repository';
-import { costumeParamsSchema } from './costume.schema';
+import { costumeParamsSchema, saveEquipSchema } from './costume.schema';
 
 const router = Router();
 
@@ -27,7 +26,7 @@ router.post(
 router.put(
   '/users/me/equip',
   sessionAuthGuard,
-  zodValidate({ body: equipSchema }),
+  zodValidate({ body: saveEquipSchema }),
   controller.saveEquip,
 );
 

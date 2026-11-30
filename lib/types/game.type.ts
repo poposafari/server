@@ -309,6 +309,14 @@ export interface EquipSlotData {
 
 export type UserEquipData = Partial<Record<CostumeSlot, EquipSlotData>>;
 
+export const EQUIP_STATIONS = ['boutique', 'salon'] as const;
+export type EquipStation = (typeof EQUIP_STATIONS)[number];
+
+export const STATION_SLOTS: Record<EquipStation, readonly CostumeSlot[]> = {
+  boutique: ['top', 'bottom', 'bag', 'hat'],
+  salon: ['skin', 'hair'],
+};
+
 export interface UserPcSettingsData {
   background: [number, number][];
   name: [number, string][];

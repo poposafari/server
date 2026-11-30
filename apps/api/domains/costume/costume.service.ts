@@ -4,7 +4,7 @@ import { user, userCostume, userEquip } from '@poposerver/lib/schema';
 import { MasterData } from '@poposerver/lib/utils/master-data';
 import { AppError } from '@poposerver/lib/utils/error';
 import { auditTx } from '@poposerver/lib/utils/audit';
-import { validateOwnedEquip } from '@poposerver/lib/utils/costume-master';
+import { validateOwnedEquip, validateStationChange } from '@poposerver/lib/utils/costume-master';
 import { setUserStateCostume } from '@poposerver/lib/state';
 import {
   AppErrorCode,
@@ -12,6 +12,8 @@ import {
   AuditAction,
   AvatarBody,
   COSTUME_SLOTS,
+  CostumeSlot,
+  EquipStation,
   PokemonGender,
   UserEquipData,
 } from '@poposerver/lib/types';
@@ -69,7 +71,7 @@ export class CostumeService {
     });
   }
 
-  async saveEquip(authId: string, equip: UserEquipData) {
+  async saveEquip(authId: string, station: EquipStation, equip: UserEquipData) {
     const accountId = Number(authId);
 
     return db.transaction(async (tx) => {
@@ -80,6 +82,24 @@ export class CostumeService {
         .for('update');
       if (!profile) {
         throw new AppError(AppErrorMessage.USER_NOT_FOUND, 404, AppErrorCode.USER_NOT_FOUND);
+      }
+
+      const currentRows = await tx
+        .select({
+          slot: userEquip.slot,
+          costumeId: userEquip.costumeId,
+          colorA: userEquip.colorA,
+          colorB: userEquip.colorB,
+        })
+        .from(userEquip)
+        .where(eq(userEquip.accountId, accountId));
+      const current: UserEquipData = {};
+      currentRows.forEach(({ slot, costumeId, colorA, colorB }) => {
+        current[slot as CostumeSlot] = { costumeId, colorA, colorB };
+      });
+      const stationError = validateStationChange(station, current, equip);
+      if (stationError) {
+        throw new AppError(`Invalid costume: ${stationError}`, 400, AppErrorCode.DTO_INVALID);
       }
 
       const ownedRows = await tx

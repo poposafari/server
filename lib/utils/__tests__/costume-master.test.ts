@@ -7,6 +7,7 @@ import {
   parsePaletteRows,
   parseVehicleRows,
   validateOwnedEquip,
+  validateStationChange,
   validateSignupEquip,
 } from '../costume-master';
 
@@ -113,14 +114,16 @@ describe('parseCostumeRows', () => {
     );
     expect(c.get('hat_0001')?.price).toBe(500);
     expect(c.get('skin_0001')?.price).toBeNull();
-    const withHat = (price: string, isDefault = 'FALSE') => () =>
-      parseCostumeRows(
-        [
-          ...requiredDefaults(),
-          costumeRow({ id: 'hat_0001', slot: 'hat', price, is_default: isDefault }),
-        ],
-        basePalette(),
-      );
+    const withHat =
+      (price: string, isDefault = 'FALSE') =>
+      () =>
+        parseCostumeRows(
+          [
+            ...requiredDefaults(),
+            costumeRow({ id: 'hat_0001', slot: 'hat', price, is_default: isDefault }),
+          ],
+          basePalette(),
+        );
     expect(withHat('0')).toThrow('price must be > 0');
     expect(withHat('1.5')).toThrow('price must be an integer');
     expect(withHat('abc')).toThrow('price must be a number');
@@ -364,5 +367,51 @@ describe('validateOwnedEquip', () => {
     expect(
       validateOwnedEquip(lookup, { ...base(), hat: item('hat_0001', 'color_0002') }, 'm', owned),
     ).toBe('hat.colorA wrong color group');
+  });
+});
+
+describe('validateStationChange', () => {
+  const item = (costumeId: string, colorA = 'color_0001', colorB: string | null = null) => ({
+    costumeId,
+    colorA,
+    colorB,
+  });
+  const current = () => ({
+    skin: item('skin_0001', 'color_0002'),
+    hair: item('hair_0001'),
+    top: item('top_0001', 'color_0003', 'color_0004'),
+    bottom: item('bottom_0001'),
+  });
+
+  it('lets the boutique change clothes and add a hat', () => {
+    const next = { ...current(), top: item('top_0001', 'color_0005', 'color_0004') };
+    expect(
+      validateStationChange('boutique', current(), { ...next, hat: item('hat_0001') }),
+    ).toBeNull();
+  });
+
+  it('lets the salon change hair and skin', () => {
+    const next = { ...current(), hair: item('hair_0002'), skin: item('skin_0001', 'color_0003') };
+    expect(validateStationChange('salon', current(), next)).toBeNull();
+  });
+
+  it('rejects hair changes at the boutique', () => {
+    const next = { ...current(), hair: item('hair_0001', 'color_0009') };
+    expect(validateStationChange('boutique', current(), next)).toBe(
+      'hair cannot be changed at boutique',
+    );
+  });
+
+  it('rejects clothes changes at the salon, including taking off a bag', () => {
+    const withBag = { ...current(), bag: item('bag_0001', 'color_0001', 'color_0002') };
+    expect(validateStationChange('salon', withBag, current())).toBe(
+      'bag cannot be changed at salon',
+    );
+  });
+
+  it('treats a missing colorB like null', () => {
+    const { bottom, ...rest } = current();
+    const next = { ...rest, bottom: { costumeId: bottom.costumeId, colorA: bottom.colorA } };
+    expect(validateStationChange('salon', current(), next as never)).toBeNull();
   });
 });

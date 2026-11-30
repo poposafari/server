@@ -9,9 +9,11 @@ import {
   CostumeData,
   CostumeSlot,
   EquipSlotData,
+  EquipStation,
   PALETTE_GROUPS,
   PaletteData,
   PaletteGroup,
+  STATION_SLOTS,
   UserEquipData,
   VEHICLE_LAYER_ZONES,
   VehicleData,
@@ -273,4 +275,25 @@ export function validateOwnedEquip(
   return validateEquip(lookup, equip, body, (costume) =>
     costume.isDefault || owned.has(costume.id) ? null : 'is not owned',
   );
+}
+
+function sameSlot(a: EquipSlotData | undefined, b: EquipSlotData | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return (
+    a.costumeId === b.costumeId &&
+    (a.colorA ?? null) === (b.colorA ?? null) &&
+    (a.colorB ?? null) === (b.colorB ?? null)
+  );
+}
+
+export function validateStationChange(
+  station: EquipStation,
+  current: UserEquipData,
+  next: UserEquipData,
+): string | null {
+  const allowed = STATION_SLOTS[station];
+  const locked = COSTUME_SLOTS.find(
+    (slot) => !allowed.includes(slot) && !sameSlot(current[slot], next[slot]),
+  );
+  return locked ? `${locked} cannot be changed at ${station}` : null;
 }

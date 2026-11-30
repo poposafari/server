@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
-import { UserEquipData } from '@poposerver/lib/types';
 import { CostumeService } from './costume.service';
-import { CostumeParams } from './costume.schema';
+import { CostumeParams, SaveEquipInput } from './costume.schema';
 
 export class CostumeController {
   constructor(private readonly costumeService: CostumeService) {}
@@ -24,7 +23,8 @@ export class CostumeController {
   };
 
   saveEquip = async (req: Request, res: Response) => {
-    const data = await this.costumeService.saveEquip(req.authId, req.body as UserEquipData);
+    const { station, equip } = req.body as SaveEquipInput;
+    const data = await this.costumeService.saveEquip(req.authId, station, equip);
     return res.status(200).json({ success: true, data });
   };
 }
