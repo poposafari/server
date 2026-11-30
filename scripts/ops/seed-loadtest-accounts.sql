@@ -7,7 +7,7 @@
 --
 -- 정리:
 --   docker exec ... psql ... -c "DELETE FROM account WHERE provider='local' AND provider_id LIKE 'loadtest%';"
---   (user / user_costume / user_item 은 FK on delete cascade 로 같이 지워진다)
+--   (user / user_equip / user_item 은 FK on delete cascade 로 같이 지워진다)
 --
 -- 비밀번호: loadtest1
 --   아래 해시는 bcrypt cost 10 으로 **미리 1회 계산한 값**이다. salt 가 해시 안에 박혀 있어
@@ -44,18 +44,25 @@ FROM generate_series(1, :count) AS i
 JOIN account a ON a.provider = 'local' AND a.provider_id = 'loadtest' || lpad(i::text, 4, '0')
 ON CONFLICT (account_id) DO NOTHING;
 
--- 3) 코스튬 3종(장착) — 클라이언트 렌더용. 없어도 이동은 되지만 실제 유저와 형태를 맞춘다.
-INSERT INTO user_costume (account_id, costume_id, is_equipped)
-SELECT u.account_id, c.costume_id, true
+-- 3) 착용 5부위 — 클라이언트 렌더용. 없어도 이동은 되지만 실제 유저와 형태를 맞춘다.
+INSERT INTO user_equip (account_id, slot, costume_id, color_a, color_b)
+SELECT u.account_id, e.slot, e.costume_id, e.color_a, e.color_b
 FROM "user" u
 JOIN account a ON a.id = u.account_id
-CROSS JOIN LATERAL (
-  VALUES ('skin_0'),
-         (CASE WHEN u.gender = 1 THEN 'm_hair_0_c0'   ELSE 'f_hair_0_c0'   END),
-         (CASE WHEN u.gender = 1 THEN 'm_outfit_0'    ELSE 'f_outfit_0'    END)
-) AS c(costume_id)
+JOIN (
+  VALUES (1, 'skin',   'skin_0001',   'color_0001', NULL),
+         (1, 'hair',   'hair_0001',   'color_0005', NULL),
+         (1, 'top',    'top_0001',    'color_0011', 'color_0012'),
+         (1, 'bottom', 'bottom_0001', 'color_0013', NULL),
+         (1, 'bag',    'bag_0001',    'color_0012', 'color_0014'),
+         (2, 'skin',   'skin_0001',   'color_0001', NULL),
+         (2, 'hair',   'hair_0004',   'color_0005', NULL),
+         (2, 'top',    'top_0002',    'color_0023', NULL),
+         (2, 'bottom', 'bottom_0002', 'color_0024', NULL),
+         (2, 'bag',    'bag_0002',    'color_0012', 'color_0014')
+) AS e(gender, slot, costume_id, color_a, color_b) ON e.gender = u.gender
 WHERE a.provider = 'local' AND a.provider_id LIKE 'loadtest%'
-ON CONFLICT (account_id, costume_id) DO NOTHING;
+ON CONFLICT (account_id, slot) DO NOTHING;
 
 -- 4) safari-ball 30개
 INSERT INTO user_item (account_id, item_id, quantity)
