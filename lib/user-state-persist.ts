@@ -1,6 +1,6 @@
-import { eq, sql, and, inArray, notInArray } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from './db';
-import { user, userCostume, userTownMap } from './schema';
+import { user, userTownMap } from './schema';
 import { getUserState, getPosition, deleteUserState, setUserStateCreatedAt } from './state';
 import { logger } from './utils/logger';
 
@@ -26,8 +26,6 @@ export async function persistUserStateFromRedisToDb(
     deltaSeconds = Math.max(0, Math.floor((now - sessionStart) / 1000));
   }
 
-  const costume: { costumeId: string }[] = state.costume ? JSON.parse(state.costume) : [];
-
   await db.transaction(async (tx) => {
     // 1. user 테이블 업데이트 (위치, 플레이타임)
     await tx
@@ -52,34 +50,6 @@ export async function persistUserStateFromRedisToDb(
         .onConflictDoNothing({
           target: [userTownMap.accountId, userTownMap.mapId],
         });
-    }
-
-    // 5. costume → user_costume.is_equipped
-    const equippedCostumeIds = costume.map((c) => c.costumeId);
-    if (equippedCostumeIds.length > 0) {
-      await tx
-        .update(userCostume)
-        .set({ isEquipped: true })
-        .where(
-          and(
-            eq(userCostume.accountId, accountId),
-            inArray(userCostume.costumeId, equippedCostumeIds),
-          ),
-        );
-      await tx
-        .update(userCostume)
-        .set({ isEquipped: false })
-        .where(
-          and(
-            eq(userCostume.accountId, accountId),
-            notInArray(userCostume.costumeId, equippedCostumeIds),
-          ),
-        );
-    } else {
-      await tx
-        .update(userCostume)
-        .set({ isEquipped: false })
-        .where(eq(userCostume.accountId, accountId));
     }
   });
 
