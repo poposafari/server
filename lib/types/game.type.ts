@@ -41,6 +41,34 @@ export interface ItemData {
   tier: ItemTier;
 }
 
+// --- Costume types ---
+export const COSTUME_SLOTS = ['skin', 'hair', 'top', 'bottom', 'bag', 'hat'] as const;
+export type CostumeSlot = (typeof COSTUME_SLOTS)[number];
+export const COSTUME_BODIES = ['m', 'f', 'both', 'any'] as const;
+export type CostumeBody = (typeof COSTUME_BODIES)[number];
+export type AvatarBody = 'm' | 'f';
+export const PALETTE_GROUPS = ['skin', 'dye'] as const;
+export type PaletteGroup = (typeof PALETTE_GROUPS)[number];
+
+export interface CostumeData {
+  id: string;
+  comment: string;
+  slot: CostumeSlot;
+  body: CostumeBody;
+  ramps: 0 | 1 | 2;
+  coversHair: boolean;
+  isDefault: boolean;
+  defaultA: string | null;
+  defaultB: string | null;
+}
+
+export interface PaletteData {
+  id: string;
+  comment: string;
+  group: PaletteGroup;
+  colors: [string, string, string, string];
+}
+
 // --- Map types ---
 export type MapType = 'plaza' | 'safari';
 

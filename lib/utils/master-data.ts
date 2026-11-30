@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
-import { ItemData, MapData, PokemonData } from 'lib/types';
+import { CostumeData, ItemData, MapData, PaletteData, PokemonData } from 'lib/types';
 import { logger } from './logger';
+import { parseCostumeRows, parsePaletteRows } from './costume-master';
 
 /**
  * Python 스타일의 리스트 문자열("['a', 'b']")을 JS 배열로 변환
@@ -36,6 +37,10 @@ class MasterDataService {
   private items: Map<string, ItemData> = new Map();
   private pokemons: Map<string, PokemonData> = new Map();
   private maps: Map<string, MapData> = new Map();
+
+  private palette: Map<string, PaletteData> = new Map();
+
+  private costumes: Map<string, CostumeData> = new Map();
   private isLoaded = false;
 
   constructor() {}
@@ -56,6 +61,11 @@ class MasterDataService {
       this.loadItems(path.join(baseDir, 'item.csv'));
       this.loadPokemons(path.join(baseDir, 'pokemon.csv'));
       this.loadMapJson(baseDir);
+      this.palette = parsePaletteRows(this.readCsv(path.join(baseDir, 'palette.csv')));
+      this.costumes = parseCostumeRows(
+        this.readCsv(path.join(baseDir, 'costume.csv')),
+        this.palette,
+      );
       this.isLoaded = true;
       logger.info('StaticStorage loaded successfully.');
     } catch (error) {
@@ -197,6 +207,18 @@ class MasterDataService {
 
   public getAllMaps(): MapData[] {
     return Array.from(this.maps.values());
+  }
+
+  public getCostume(id: string): CostumeData | undefined {
+    return this.costumes.get(id);
+  }
+
+  public getAllCostumes(): CostumeData[] {
+    return Array.from(this.costumes.values());
+  }
+
+  public getPaletteColor(id: string): PaletteData | undefined {
+    return this.palette.get(id);
   }
 }
 
