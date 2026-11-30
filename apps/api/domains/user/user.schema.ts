@@ -11,6 +11,17 @@ const equipSlotSchema = z
   })
   .strict();
 
+export const equipSchema = z
+  .object({
+    skin: equipSlotSchema,
+    hair: equipSlotSchema,
+    top: equipSlotSchema,
+    bottom: equipSlotSchema,
+    bag: equipSlotSchema.optional(),
+    hat: equipSlotSchema.optional(),
+  })
+  .strict();
+
 export const createUserSchema = z.object({
   nickname: z
     .string()
@@ -23,16 +34,7 @@ export const createUserSchema = z.object({
       'Nickname contains reserved word',
     ),
   gender: z.enum(['male', 'female']),
-  costume: z
-    .object({
-      skin: equipSlotSchema,
-      hair: equipSlotSchema,
-      top: equipSlotSchema,
-      bottom: equipSlotSchema,
-      bag: equipSlotSchema.optional(),
-      hat: equipSlotSchema.optional(),
-    })
-    .strict(),
+  costume: equipSchema,
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;

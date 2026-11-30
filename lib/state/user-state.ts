@@ -71,6 +71,11 @@ export async function updateUserStatePet(
   markDirty(authId);
 }
 
+export async function setUserStateCostume(authId: string, costume: string): Promise<void> {
+  const s = states.get(authId);
+  if (s) s.costume = costume;
+}
+
 /** visitedMaps 필드 갱신 (사파리 최초 진입 기록). 구 socket app.ts의 직접 hset 대체. */
 export async function setUserStateVisitedMaps(authId: string, visitedMaps: string): Promise<void> {
   const s = states.get(authId);
