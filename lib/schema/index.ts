@@ -1,6 +1,7 @@
 export { account } from './account';
 export { user } from './user';
 export { userCostume } from './user-costume';
+export { userEquip } from './user-equip';
 export { userTownMap } from './user-town-map';
 export { userPokemon } from './user-pokemon';
 export { userItem } from './user-item';
