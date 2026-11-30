@@ -39,6 +39,10 @@ def _opt_str(v: str) -> str | None:
     s = v.strip()
     return s if s else None
 
+def _opt_int(v: str) -> int | None:
+    s = v.strip()
+    return int(s) if s else None
+
 _SMART_QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
 
 def _list(v: str) -> list:
@@ -117,6 +121,7 @@ COSTUME_MAPPING: list[tuple[str, str | None, any]] = [
     ("ramps",       "ramps",       _int),
     ("covers_hair", "coversHair",  _bool),
     ("is_default",  "isDefault",   _bool),
+    ("price",       "price",       _opt_int),
     ("default_a",   "defaultA",    _opt_str),
     ("default_b",   "defaultB",    _opt_str),
     ("layer_up",    "layers.up",    _str),

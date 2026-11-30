@@ -1,14 +1,14 @@
-id,comment,slot,body,ramps,covers_hair,is_default,default_a,default_b,layer_up,layer_down,layer_left,layer_right
-skin_0001,기본 피부,skin,both,1,FALSE,TRUE,color_0001,,default,default,default,default
-hair_0001,남자 머리 1,hair,m,1,FALSE,TRUE,color_0005,,default,default,default,default
-hair_0002,남자 머리 2,hair,m,1,FALSE,TRUE,color_0005,,default,default,default,default
-hair_0003,남자 머리 3,hair,m,1,FALSE,TRUE,color_0005,,default,default,default,default
-hair_0004,여자 머리 1,hair,f,1,FALSE,TRUE,color_0005,,default,default,default,default
-hair_0005,여자 머리 2,hair,f,1,FALSE,TRUE,color_0005,,default,default,default,default
-top_0001,빨간 점퍼,top,m,2,FALSE,TRUE,color_0011,color_0012,default,default,default,default
-top_0002,연두 상의,top,f,1,FALSE,TRUE,color_0023,,default,default,default,default
-bottom_0001,남색 바지,bottom,m,1,FALSE,TRUE,color_0013,,default,default,default,default
-bottom_0002,청회색 하의,bottom,f,1,FALSE,TRUE,color_0024,,default,default,default,default
-bag_0001,사각 백팩,bag,m,2,FALSE,TRUE,color_0012,color_0014,default,back,default,default
-bag_0002,둥근 가방,bag,f,2,FALSE,TRUE,color_0012,color_0014,default,back,default,default
-hat_0001,캡 모자,hat,both,2,TRUE,FALSE,color_0012,color_0011,default,default,default,default
+id,comment,slot,body,ramps,covers_hair,is_default,price,default_a,default_b,layer_up,layer_down,layer_left,layer_right
+skin_0001,기본 피부,skin,both,1,FALSE,TRUE,,color_0001,,default,default,default,default
+hair_0001,남자 머리 1,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
+hair_0002,남자 머리 2,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
+hair_0003,남자 머리 3,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
+hair_0004,여자 머리 1,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
+hair_0005,여자 머리 2,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
+top_0001,빨간 점퍼,top,m,2,FALSE,TRUE,,color_0011,color_0012,default,default,default,default
+top_0002,연두 상의,top,f,1,FALSE,TRUE,,color_0023,,default,default,default,default
+bottom_0001,남색 바지,bottom,m,1,FALSE,TRUE,,color_0013,,default,default,default,default
+bottom_0002,청회색 하의,bottom,f,1,FALSE,TRUE,,color_0024,,default,default,default,default
+bag_0001,사각 백팩,bag,m,2,FALSE,TRUE,,color_0012,color_0014,default,back,default,default
+bag_0002,둥근 가방,bag,f,2,FALSE,TRUE,,color_0012,color_0014,default,back,default,default
+hat_0001,캡 모자,hat,both,2,TRUE,FALSE,500,color_0012,color_0011,default,default,default,default

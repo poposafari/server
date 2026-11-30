@@ -6,6 +6,7 @@ import {
   parseCostumeRows,
   parsePaletteRows,
   parseVehicleRows,
+  validateOwnedEquip,
   validateSignupEquip,
 } from '../costume-master';
 
@@ -104,6 +105,26 @@ describe('parseCostumeRows', () => {
       ramps: 1,
       defaultB: null,
     });
+  });
+  it('reads an optional positive integer price, never on a default costume', () => {
+    const c = parseCostumeRows(
+      [...requiredDefaults(), costumeRow({ id: 'hat_0001', slot: 'hat', price: '500' })],
+      basePalette(),
+    );
+    expect(c.get('hat_0001')?.price).toBe(500);
+    expect(c.get('skin_0001')?.price).toBeNull();
+    const withHat = (price: string, isDefault = 'FALSE') => () =>
+      parseCostumeRows(
+        [
+          ...requiredDefaults(),
+          costumeRow({ id: 'hat_0001', slot: 'hat', price, is_default: isDefault }),
+        ],
+        basePalette(),
+      );
+    expect(withHat('0')).toThrow('price must be > 0');
+    expect(withHat('1.5')).toThrow('price must be an integer');
+    expect(withHat('abc')).toThrow('price must be a number');
+    expect(withHat('100', 'TRUE')).toThrow('default costume cannot have a price');
   });
   it('rejects an id whose prefix differs from its slot', () => {
     expect(() =>
@@ -296,5 +317,52 @@ describe('validateSignupEquip', () => {
         'm',
       ),
     ).toBe('bag.colorB is required');
+  });
+});
+
+describe('validateOwnedEquip', () => {
+  const palette = basePalette();
+  const costumes = parseCostumeRows(
+    [
+      ...requiredDefaults(),
+      costumeRow({ id: 'top_0003', slot: 'top' }),
+      costumeRow({ id: 'hat_0001', slot: 'hat', covers_hair: 'TRUE', body: 'm' }),
+    ],
+    palette,
+  );
+  const lookup = {
+    getCostume: (id: string) => costumes.get(id),
+    getPaletteColor: (id: string) => palette.get(id),
+  };
+  const item = (costumeId: string, colorA = 'color_0001') => ({
+    costumeId,
+    colorA,
+    colorB: null,
+  });
+  const base = () => ({
+    skin: item('skin_0001', 'color_0002'),
+    hair: item('hair_0001'),
+    top: item('top_0009'),
+    bottom: item('bottom_0001'),
+  });
+
+  it('accepts default costumes without ownership rows', () => {
+    expect(validateOwnedEquip(lookup, base(), 'm', new Set())).toBeNull();
+  });
+  it('accepts an owned non-default costume and rejects an unowned one', () => {
+    const equip = { ...base(), top: item('top_0003'), hat: item('hat_0001') };
+    expect(validateOwnedEquip(lookup, equip, 'm', new Set(['top_0003', 'hat_0001']))).toBeNull();
+    expect(validateOwnedEquip(lookup, equip, 'm', new Set(['top_0003']))).toBe(
+      'hat: "hat_0001" is not owned',
+    );
+  });
+  it('still checks body and colors for owned costumes', () => {
+    const owned = new Set(['hat_0001']);
+    expect(validateOwnedEquip(lookup, { ...base(), hat: item('hat_0001') }, 'f', owned)).toContain(
+      'does not fit',
+    );
+    expect(
+      validateOwnedEquip(lookup, { ...base(), hat: item('hat_0001', 'color_0002') }, 'm', owned),
+    ).toBe('hat.colorA wrong color group');
   });
 });

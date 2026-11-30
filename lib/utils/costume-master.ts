@@ -126,6 +126,11 @@ export function parseCostumeRows(
     const coversHair = strictBool(file, id, 'covers_hair', r.covers_hair);
     if (coversHair && slot !== 'hat') fail(file, id, 'only a hat can cover hair');
     const isDefault = strictBool(file, id, 'is_default', r.is_default);
+    const price =
+      (r.price ?? '').trim() === ''
+        ? null
+        : parseNumber(file, id, r, 'price', { integer: true, positive: true });
+    if (isDefault && price !== null) fail(file, id, 'a default costume cannot have a price');
 
     const defaultA = r.default_a ? r.default_a : null;
     const defaultB = r.default_b ? r.default_b : null;
@@ -151,6 +156,7 @@ export function parseCostumeRows(
       ramps,
       coversHair,
       isDefault,
+      price,
       defaultA,
       defaultB,
       layers: parseLayers(file, id, r, COSTUME_LAYER_ZONES),
@@ -213,16 +219,20 @@ function checkColor(
   return null;
 }
 
+type Availability = (costume: CostumeData) => string | null;
+
 function checkSlot(
   lookup: CostumeLookup,
   slot: CostumeSlot,
   item: EquipSlotData,
   body: AvatarBody,
+  available: Availability,
 ): string | null {
   const costume = lookup.getCostume(item.costumeId);
   if (!costume) return `${slot}: unknown costume "${item.costumeId}"`;
   if (costume.slot !== slot) return `${slot}: "${item.costumeId}" is a ${costume.slot}`;
-  if (!costume.isDefault) return `${slot}: "${item.costumeId}" is not a default costume`;
+  const unavailable = available(costume);
+  if (unavailable) return `${slot}: "${item.costumeId}" ${unavailable}`;
   if (!isWearableBy(costume, body)) return `${slot}: "${item.costumeId}" does not fit body ${body}`;
   return (
     checkColor(lookup, slot, 'colorA', item.colorA, costume.ramps >= 1) ??
@@ -230,15 +240,37 @@ function checkSlot(
   );
 }
 
-export function validateSignupEquip(
+function validateEquip(
   lookup: CostumeLookup,
   equip: UserEquipData,
   body: AvatarBody,
+  available: Availability,
 ): string | null {
   const missing = REQUIRED_DEFAULT_SLOTS.find((slot) => !equip[slot]);
   if (missing) return `${missing} is required`;
   return COSTUME_SLOTS.reduce<string | null>((error, slot) => {
     const item = equip[slot];
-    return error ?? (item ? checkSlot(lookup, slot, item, body) : null);
+    return error ?? (item ? checkSlot(lookup, slot, item, body, available) : null);
   }, null);
+}
+
+export function validateSignupEquip(
+  lookup: CostumeLookup,
+  equip: UserEquipData,
+  body: AvatarBody,
+): string | null {
+  return validateEquip(lookup, equip, body, (costume) =>
+    costume.isDefault ? null : 'is not a default costume',
+  );
+}
+
+export function validateOwnedEquip(
+  lookup: CostumeLookup,
+  equip: UserEquipData,
+  body: AvatarBody,
+  owned: ReadonlySet<string>,
+): string | null {
+  return validateEquip(lookup, equip, body, (costume) =>
+    costume.isDefault || owned.has(costume.id) ? null : 'is not owned',
+  );
 }
