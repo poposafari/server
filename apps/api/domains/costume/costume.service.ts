@@ -6,6 +6,7 @@ import { AppError } from '@poposerver/lib/utils/error';
 import { auditTx } from '@poposerver/lib/utils/audit';
 import {
   avatarBodyOfGender,
+  isWearableBy,
   validateOwnedEquip,
   validateStationChange,
 } from '@poposerver/lib/utils/costume-master';
@@ -37,12 +38,24 @@ export class CostumeService {
 
   async buy(authId: string, costumeId: string, ip?: string) {
     const accountId = Number(authId);
-    const price = MasterData.getCostume(costumeId)?.price ?? null;
-    if (price === null) {
+    const costume = MasterData.getCostume(costumeId);
+    const price = costume?.price ?? null;
+    if (!costume || price === null) {
       throw new AppError('Costume is not for sale', 400, AppErrorCode.COSTUME_NOT_FOR_SALE);
     }
 
     return db.transaction(async (tx) => {
+      const [profile] = await tx
+        .select({ gender: user.gender })
+        .from(user)
+        .where(eq(user.accountId, accountId));
+      if (!profile) {
+        throw new AppError(AppErrorMessage.USER_NOT_FOUND, 404, AppErrorCode.USER_NOT_FOUND);
+      }
+      if (!isWearableBy(costume, avatarBodyOfGender(profile.gender))) {
+        throw new AppError('Invalid costume: does not fit body', 400, AppErrorCode.DTO_INVALID);
+      }
+
       const [owned] = await tx
         .insert(userCostume)
         .values({ accountId, costumeId })

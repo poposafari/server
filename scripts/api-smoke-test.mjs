@@ -283,6 +283,17 @@ await expectStatus(
   },
   400,
 );
+await expectStatus(
+  '가입 때 판매 acc 거부',
+  'POST',
+  '/users',
+  {
+    nickname: 'Tester1',
+    gender: 'male',
+    costume: { ...costume, acc: slot('acc_0003', 'color_0012') },
+  },
+  400,
+);
 const nickname = 'T' + Date.now().toString().slice(-8);
 await expectStatus('유저 생성', 'POST', '/users', { nickname, gender: 'male', costume }, 201);
 check(
@@ -466,6 +477,57 @@ console.log('\n--- 코스튬 ---');
     400,
   );
   check('DB: 안 가진 코스튬 착용 안 됨', !equipRows().includes('hat='), `equip=${equipRows()}`);
+
+  const FEMALE_TOP = 'top_0010';
+  const ownsFemaleTop = () =>
+    sql(
+      `select count(*) from user_costume where account_id=${accountId} and costume_id='${FEMALE_TOP}'`,
+    );
+  setMoney(5000);
+  const otherBody = await expectStatus(
+    '다른 성별 코스튬 구매 거부',
+    'POST',
+    `/users/me/costumes/${FEMALE_TOP}/buy`,
+    undefined,
+    400,
+  );
+  check(
+    '다른 성별 구매 거부 code',
+    otherBody.body?.code === 'DTO_INVALID',
+    `code=${otherBody.body?.code}`,
+  );
+  check(
+    'DB: 다른 성별 구매는 돈·소유 그대로',
+    moneyOf() === 5000 && ownsFemaleTop() === '0',
+    `money=${moneyOf()} owned=${ownsFemaleTop()}`,
+  );
+
+  const salonEquip = { ...costume, hair: slot('hair_0002', 'color_0005') };
+  const withAcc = { ...salonEquip, acc: slot('acc_0001', 'color_0012') };
+  await expectStatus(
+    '옷가게에서 기본 acc 착용',
+    'PUT',
+    '/users/me/equip',
+    { station: 'boutique', equip: withAcc },
+    200,
+  );
+  check(
+    'DB: acc 행 추가',
+    equipRows().includes('acc=acc_0001:color_0012:-'),
+    `equip=${equipRows()}`,
+  );
+  await expectStatus(
+    '미용실에서 acc 벗기 거부',
+    'PUT',
+    '/users/me/equip',
+    { station: 'salon', equip: salonEquip },
+    400,
+  );
+  check(
+    'DB: acc 벗기 거부 뒤 착용 그대로',
+    equipRows().includes('acc=acc_0001:color_0012:-'),
+    `equip=${equipRows()}`,
+  );
 }
 
 // ─────────────────── 사파리 티켓 ───────────────────
