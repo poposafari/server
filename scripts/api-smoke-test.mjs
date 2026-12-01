@@ -283,16 +283,21 @@ await expectStatus(
   },
   400,
 );
-await expectStatus(
+const paidAcc = await expectStatus(
   '가입 때 판매 acc 거부',
   'POST',
   '/users',
   {
     nickname: 'Tester1',
     gender: 'male',
-    costume: { ...costume, acc: slot('acc_0003', 'color_0012') },
+    costume: { ...costume, acc: slot('acc_0003', 'color_0012', 'color_0013') },
   },
   400,
+);
+check(
+  '가입 때 판매 acc 거부 이유',
+  String(paidAcc.body?.message ?? '').includes('is not a default costume'),
+  `message=${paidAcc.body?.message}`,
 );
 const nickname = 'T' + Date.now().toString().slice(-8);
 await expectStatus('유저 생성', 'POST', '/users', { nickname, gender: 'male', costume }, 201);
