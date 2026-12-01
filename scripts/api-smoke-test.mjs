@@ -503,7 +503,7 @@ console.log('\n--- 코스튬 ---');
   );
 
   const salonEquip = { ...costume, hair: slot('hair_0002', 'color_0005') };
-  const withAcc = { ...salonEquip, acc: slot('acc_0001', 'color_0012') };
+  const withAcc = { ...salonEquip, acc: slot('acc_0001', 'color_0012', 'color_0013') };
   await expectStatus(
     '옷가게에서 기본 acc 착용',
     'PUT',
@@ -513,7 +513,7 @@ console.log('\n--- 코스튬 ---');
   );
   check(
     'DB: acc 행 추가',
-    equipRows().includes('acc=acc_0001:color_0012:-'),
+    equipRows().includes('acc=acc_0001:color_0012:color_0013'),
     `equip=${equipRows()}`,
   );
   await expectStatus(
@@ -525,7 +525,7 @@ console.log('\n--- 코스튬 ---');
   );
   check(
     'DB: acc 벗기 거부 뒤 착용 그대로',
-    equipRows().includes('acc=acc_0001:color_0012:-'),
+    equipRows().includes('acc=acc_0001:color_0012:color_0013'),
     `equip=${equipRows()}`,
   );
 }
