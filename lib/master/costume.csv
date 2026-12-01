@@ -5,68 +5,68 @@ hair_0002,남자 머리 2,hair,m,1,FALSE,TRUE,,color_0005,,default,default,defau
 hair_0003,남자 머리 3,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
 hair_0004,여자 머리 1,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
 hair_0005,여자 머리 2,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
-hair_0006,짧은 스포츠,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
-hair_0007,옆가르마,hair,m,1,FALSE,TRUE,,color_0005,,default,default,default,default
-hair_0008,뾰족 머리,hair,m,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
+hair_0006,짧은 스포츠,hair,m,1,FALSE,TRUE,,color_0009,,default,default,default,default
+hair_0007,옆가르마,hair,m,1,FALSE,TRUE,,color_0015,,default,default,default,default
+hair_0008,뾰족 머리,hair,m,1,FALSE,FALSE,1000,color_0008,,default,default,default,default
 hair_0009,짧은 꽁지머리,hair,m,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
-hair_0010,곱슬,hair,m,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
+hair_0010,곱슬,hair,m,1,FALSE,FALSE,1000,color_0022,,default,default,default,default
 hair_0011,대머리,hair,m,0,FALSE,TRUE,,,,default,default,default,default
-hair_0012,단발 보브,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
-hair_0013,높은 포니테일,hair,f,1,FALSE,TRUE,,color_0005,,default,default,default,default
-hair_0014,트윈테일,hair,f,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
-hair_0015,긴 생머리,hair,f,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
-hair_0016,땋은 머리,hair,f,1,FALSE,FALSE,1000,color_0005,,default,default,default,default
+hair_0012,단발 보브,hair,f,1,FALSE,TRUE,,color_0009,,default,default,default,default
+hair_0013,높은 포니테일,hair,f,2,FALSE,TRUE,,color_0015,color_0011,default,default,default,default
+hair_0014,트윈테일,hair,f,2,FALSE,FALSE,1000,color_0010,color_0012,default,default,default,default
+hair_0015,긴 생머리,hair,f,1,FALSE,FALSE,1000,color_0007,,default,default,default,default
+hair_0016,땋은 머리,hair,f,2,FALSE,FALSE,1000,color_0022,color_0013,default,default,default,default
 hair_0017,대머리,hair,f,0,FALSE,TRUE,,,,default,default,default,default
 top_0001,빨간 점퍼,top,m,2,FALSE,TRUE,,color_0011,color_0012,default,default,default,default
 top_0002,연두 상의,top,f,1,FALSE,TRUE,,color_0023,,default,default,default,default
 top_0003,반팔 티,top,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-top_0004,후드티,top,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-top_0005,셔츠+조끼,top,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-top_0006,탐험가 재킷,top,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-top_0007,트레이닝 상의,top,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-top_0008,민소매 티,top,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-top_0009,후드티,top,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-top_0010,블라우스,top,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-top_0011,카디건,top,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-top_0012,탐험가 재킷,top,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
+top_0004,후드티,top,m,2,FALSE,TRUE,,color_0018,color_0020,default,default,default,default
+top_0005,셔츠+조끼,top,m,2,FALSE,FALSE,1000,color_0015,color_0012,default,default,default,default
+top_0006,탐험가 재킷,top,m,2,FALSE,FALSE,1000,color_0017,color_0015,default,default,default,default
+top_0007,트레이닝 상의,top,m,2,FALSE,FALSE,1000,color_0013,color_0012,default,default,default,default
+top_0008,민소매 티,top,f,1,FALSE,TRUE,,color_0011,,default,default,default,default
+top_0009,후드티,top,f,2,FALSE,TRUE,,color_0014,color_0012,default,default,default,default
+top_0010,블라우스,top,f,2,FALSE,FALSE,1000,color_0012,color_0013,default,default,default,default
+top_0011,카디건,top,f,2,FALSE,FALSE,1000,color_0015,color_0017,default,default,default,default
+top_0012,탐험가 재킷,top,f,2,FALSE,FALSE,1000,color_0017,color_0015,default,default,default,default
 bottom_0001,남색 바지,bottom,m,1,FALSE,TRUE,,color_0013,,default,default,default,default
 bottom_0002,청회색 하의,bottom,f,1,FALSE,TRUE,,color_0024,,default,default,default,default
-bottom_0003,반바지,bottom,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bottom_0004,청바지,bottom,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bottom_0005,카고 바지,bottom,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bottom_0006,트레이닝 바지,bottom,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bottom_0007,작업복 바지,bottom,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bottom_0008,플리츠 스커트,bottom,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bottom_0009,레깅스,bottom,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bottom_0010,청반바지,bottom,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bottom_0011,긴 치마,bottom,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bottom_0012,카고 반바지,bottom,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
+bottom_0003,반바지,bottom,m,2,FALSE,TRUE,,color_0017,color_0012,default,default,default,default
+bottom_0004,청바지,bottom,m,1,FALSE,TRUE,,color_0014,,default,default,default,default
+bottom_0005,카고 바지,bottom,m,2,FALSE,FALSE,1000,color_0023,color_0015,default,default,default,default
+bottom_0006,트레이닝 바지,bottom,m,2,FALSE,FALSE,1000,color_0013,color_0012,default,default,default,default
+bottom_0007,작업복 바지,bottom,m,2,FALSE,FALSE,1000,color_0018,color_0019,default,default,default,default
+bottom_0008,플리츠 스커트,bottom,f,2,FALSE,TRUE,,color_0011,color_0012,default,default,default,default
+bottom_0009,레깅스,bottom,f,2,FALSE,TRUE,,color_0020,color_0010,default,default,default,default
+bottom_0010,청반바지,bottom,f,2,FALSE,FALSE,1000,color_0014,color_0012,default,default,default,default
+bottom_0011,긴 치마,bottom,f,2,FALSE,FALSE,1000,color_0016,color_0015,default,default,default,default
+bottom_0012,카고 반바지,bottom,f,2,FALSE,FALSE,1000,color_0023,color_0015,default,default,default,default
 bag_0001,사각 백팩,bag,m,2,FALSE,TRUE,,color_0012,color_0014,default,back,default,default
 bag_0002,둥근 가방,bag,f,2,FALSE,TRUE,,color_0012,color_0014,default,back,default,default
-bag_0003,허리색,bag,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bag_0004,크로스백,bag,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bag_0005,등산 배낭,bag,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bag_0006,메신저백,bag,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bag_0007,작은 백팩,bag,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bag_0008,미니 백팩,bag,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bag_0009,숄더백,bag,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-bag_0010,크로스백,bag,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bag_0011,복주머니 가방,bag,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-bag_0012,토트백,bag,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0001,목도리,acc,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-acc_0002,반다나,acc,m,1,FALSE,TRUE,,color_0012,,default,default,default,default
-acc_0003,고글,acc,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0004,손목밴드,acc,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0005,안경,acc,m,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0006,리본 머리핀,acc,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
-acc_0007,목도리,acc,f,1,FALSE,TRUE,,color_0012,,default,default,default,default
+bag_0003,웨이스트 백,bag,m,2,FALSE,TRUE,,color_0020,color_0019,default,default,default,default
+bag_0004,크로스백,bag,m,2,FALSE,TRUE,,color_0013,color_0018,default,default,default,default
+bag_0005,등산 배낭,bag,m,2,FALSE,FALSE,1000,color_0016,color_0015,default,back,default,default
+bag_0006,메신저백,bag,m,2,FALSE,FALSE,1000,color_0015,color_0017,default,default,default,default
+bag_0007,작은 백팩,bag,m,2,FALSE,FALSE,1000,color_0011,color_0020,default,back,default,default
+bag_0008,미니 백팩,bag,f,2,FALSE,TRUE,,color_0014,color_0012,default,back,default,default
+bag_0009,숄더백,bag,f,1,FALSE,TRUE,,color_0015,,default,default,default,default
+bag_0010,크로스백,bag,f,1,FALSE,FALSE,1000,color_0011,,default,default,default,default
+bag_0011,복주머니 가방,bag,f,2,FALSE,FALSE,1000,color_0010,color_0021,default,back,default,default
+bag_0012,토트백,bag,f,2,FALSE,FALSE,1000,color_0017,color_0013,default,default,default,default
+acc_0001,목도리,acc,m,2,FALSE,TRUE,,color_0013,color_0012,default,default,default,default
+acc_0002,반다나,acc,m,2,FALSE,TRUE,,color_0014,color_0012,default,default,default,default
+acc_0003,고글,acc,m,2,FALSE,FALSE,1000,color_0015,color_0014,default,default,default,default
+acc_0004,손목밴드,acc,m,1,FALSE,FALSE,1000,color_0014,,default,default,default,default
+acc_0005,안경,acc,m,1,FALSE,FALSE,1000,color_0020,,default,default,default,default
+acc_0006,리본 머리핀,acc,f,1,FALSE,TRUE,,color_0010,,default,default,default,default
+acc_0007,줄무늬 목도리,acc,f,2,FALSE,TRUE,,color_0014,color_0012,default,default,default,default
 acc_0008,머리띠,acc,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0009,초커,acc,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
-acc_0010,안경,acc,f,1,FALSE,FALSE,1000,color_0012,,default,default,default,default
+acc_0009,초커,acc,f,2,FALSE,FALSE,1000,color_0020,color_0021,default,default,default,default
+acc_0010,안경,acc,f,1,FALSE,FALSE,1000,color_0011,,default,default,default,default
 hat_0001,캡 모자,hat,both,2,TRUE,FALSE,500,color_0012,color_0011,default,default,default,default
-hat_0002,남자 모자 1,hat,m,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
-hat_0003,남자 모자 2,hat,m,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
-hat_0004,남자 모자 3,hat,m,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
-hat_0005,여자 모자 1,hat,f,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
-hat_0006,여자 모자 2,hat,f,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
-hat_0007,여자 모자 3,hat,f,1,TRUE,FALSE,1000,color_0012,,default,default,default,default
+hat_0002,방울 비니,hat,m,2,TRUE,FALSE,1000,color_0013,color_0012,default,default,default,default
+hat_0003,탐험모,hat,m,2,TRUE,FALSE,1000,color_0017,color_0015,default,default,default,default
+hat_0004,두건,hat,m,2,TRUE,FALSE,1000,color_0016,color_0012,default,default,default,default
+hat_0005,베레모,hat,f,1,TRUE,FALSE,1000,color_0013,,default,default,default,default
+hat_0006,리본 밀짚모자,hat,f,2,TRUE,FALSE,1000,color_0017,color_0011,default,default,default,default
+hat_0007,고양이 귀 니트모자,hat,f,2,TRUE,FALSE,1000,color_0012,color_0010,default,default,default,default
