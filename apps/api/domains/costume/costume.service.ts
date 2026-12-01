@@ -4,17 +4,19 @@ import { user, userCostume, userEquip } from '@poposerver/lib/schema';
 import { MasterData } from '@poposerver/lib/utils/master-data';
 import { AppError } from '@poposerver/lib/utils/error';
 import { auditTx } from '@poposerver/lib/utils/audit';
-import { validateOwnedEquip, validateStationChange } from '@poposerver/lib/utils/costume-master';
+import {
+  avatarBodyOfGender,
+  validateOwnedEquip,
+  validateStationChange,
+} from '@poposerver/lib/utils/costume-master';
 import { setUserStateCostume } from '@poposerver/lib/state';
 import {
   AppErrorCode,
   AppErrorMessage,
   AuditAction,
-  AvatarBody,
   COSTUME_SLOTS,
   CostumeSlot,
   EquipStation,
-  PokemonGender,
   UserEquipData,
 } from '@poposerver/lib/types';
 import { CostumeRepository } from './costume.repository';
@@ -107,7 +109,7 @@ export class CostumeService {
         .from(userCostume)
         .where(eq(userCostume.accountId, accountId));
       const owned = new Set(ownedRows.map((r) => r.costumeId));
-      const body: AvatarBody = profile.gender === PokemonGender.FEMALE ? 'f' : 'm';
+      const body = avatarBodyOfGender(profile.gender);
 
       const equipError = validateOwnedEquip(MasterData, equip, body, owned);
       if (equipError) {

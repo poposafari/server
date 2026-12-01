@@ -13,6 +13,7 @@ import {
   PALETTE_GROUPS,
   PaletteData,
   PaletteGroup,
+  PokemonGender,
   STATION_SLOTS,
   UserEquipData,
   VEHICLE_LAYER_ZONES,
@@ -21,7 +22,7 @@ import {
 
 type Row = Record<string, string>;
 
-const COSTUME_ID = /^(skin|hair|top|bottom|bag|hat)_\d{4}$/;
+const COSTUME_ID = /^(skin|hair|top|bottom|bag|acc|hat)_\d{4}$/;
 const COLOR_ID = /^color_\d{4}$/;
 const VEHICLE_ID = /^vehicle_\d{4}$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -74,6 +75,10 @@ function parseNumber(
 
 export function paletteGroupOf(slot: CostumeSlot): PaletteGroup {
   return slot === 'skin' ? 'skin' : 'dye';
+}
+
+export function avatarBodyOfGender(gender: number): AvatarBody {
+  return gender === PokemonGender.FEMALE ? 'f' : 'm';
 }
 
 export function isWearableBy(costume: Pick<CostumeData, 'body'>, body: AvatarBody): boolean {

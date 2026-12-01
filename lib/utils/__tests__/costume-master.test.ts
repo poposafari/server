@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
+import { PokemonGender } from '../../types/game.type';
 import {
+  avatarBodyOfGender,
   isWearableBy,
   parseCostumeRows,
   parsePaletteRows,
@@ -154,6 +156,28 @@ describe('parseCostumeRows', () => {
     expect(() =>
       parseCostumeRows([...requiredDefaults(), costumeRow({ covers_hair: 'TRUE' })], basePalette()),
     ).toThrow('only a hat');
+    expect(() =>
+      parseCostumeRows(
+        [
+          ...requiredDefaults(),
+          costumeRow({ id: 'acc_0001', slot: 'acc', body: 'm', covers_hair: 'TRUE' }),
+        ],
+        basePalette(),
+      ),
+    ).toThrow('only a hat');
+  });
+  it('accepts an acc row and checks its id prefix', () => {
+    const c = parseCostumeRows(
+      [...requiredDefaults(), costumeRow({ id: 'acc_0001', slot: 'acc', body: 'm' })],
+      basePalette(),
+    );
+    expect(c.get('acc_0001')).toMatchObject({ slot: 'acc', body: 'm', ramps: 1 });
+    expect(() =>
+      parseCostumeRows(
+        [...requiredDefaults(), costumeRow({ id: 'acc_0001', slot: 'hat' })],
+        basePalette(),
+      ),
+    ).toThrow('id prefix');
   });
   it('requires a default skin, hair, top and bottom for each body', () => {
     const rows = requiredDefaults().map((r) => (r.slot === 'top' ? { ...r, body: 'm' } : r));
@@ -226,6 +250,13 @@ describe('parseVehicleRows', () => {
   });
 });
 
+describe('avatarBodyOfGender', () => {
+  it('maps a female profile to f and everything else to m', () => {
+    expect(avatarBodyOfGender(PokemonGender.FEMALE)).toBe('f');
+    expect(avatarBodyOfGender(PokemonGender.MALE)).toBe('m');
+  });
+});
+
 describe('isWearableBy', () => {
   it('matches own body, both and any', () => {
     expect(isWearableBy({ body: 'm' }, 'm')).toBe(true);
@@ -249,6 +280,8 @@ describe('validateSignupEquip', () => {
         ramps: '2',
         default_b: 'color_0001',
       }),
+      costumeRow({ id: 'acc_0001', slot: 'acc', is_default: 'TRUE' }),
+      costumeRow({ id: 'acc_0003', slot: 'acc' }),
     ],
     palette,
   );
@@ -277,6 +310,12 @@ describe('validateSignupEquip', () => {
         'f',
       ),
     ).toBeNull();
+  });
+  it('accepts a default acc and rejects a sold acc', () => {
+    expect(validateSignupEquip(lookup, { ...valid(), acc: item('acc_0001') }, 'm')).toBeNull();
+    expect(validateSignupEquip(lookup, { ...valid(), acc: item('acc_0003') }, 'm')).toBe(
+      'acc: "acc_0003" is not a default costume',
+    );
   });
   it('requires skin, hair, top and bottom', () => {
     const { bottom: _bottom, ...rest } = valid();
@@ -406,6 +445,25 @@ describe('validateStationChange', () => {
     const withBag = { ...current(), bag: item('bag_0001', 'color_0001', 'color_0002') };
     expect(validateStationChange('salon', withBag, current())).toBe(
       'bag cannot be changed at salon',
+    );
+  });
+
+  it('lets the boutique add, change and take off an acc', () => {
+    const withAcc = { ...current(), acc: item('acc_0001') };
+    expect(validateStationChange('boutique', current(), withAcc)).toBeNull();
+    expect(
+      validateStationChange('boutique', withAcc, { ...current(), acc: item('acc_0002') }),
+    ).toBeNull();
+    expect(validateStationChange('boutique', withAcc, current())).toBeNull();
+  });
+
+  it('rejects acc changes at the salon, including taking it off', () => {
+    const withAcc = { ...current(), acc: item('acc_0001') };
+    expect(validateStationChange('salon', withAcc, { ...current(), acc: item('acc_0002') })).toBe(
+      'acc cannot be changed at salon',
+    );
+    expect(validateStationChange('salon', withAcc, current())).toBe(
+      'acc cannot be changed at salon',
     );
   });
 

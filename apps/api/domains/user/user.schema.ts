@@ -18,6 +18,7 @@ export const equipSchema = z
     top: equipSlotSchema,
     bottom: equipSlotSchema,
     bag: equipSlotSchema.optional(),
+    acc: equipSlotSchema.optional(),
     hat: equipSlotSchema.optional(),
   })
   .strict();

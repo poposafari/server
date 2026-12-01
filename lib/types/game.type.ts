@@ -42,7 +42,7 @@ export interface ItemData {
 }
 
 // --- Costume types ---
-export const COSTUME_SLOTS = ['skin', 'hair', 'top', 'bottom', 'bag', 'hat'] as const;
+export const COSTUME_SLOTS = ['skin', 'hair', 'top', 'bottom', 'bag', 'acc', 'hat'] as const;
 export type CostumeSlot = (typeof COSTUME_SLOTS)[number];
 export const COSTUME_BODIES = ['m', 'f', 'both', 'any'] as const;
 export type CostumeBody = (typeof COSTUME_BODIES)[number];
@@ -313,7 +313,7 @@ export const EQUIP_STATIONS = ['boutique', 'salon'] as const;
 export type EquipStation = (typeof EQUIP_STATIONS)[number];
 
 export const STATION_SLOTS: Record<EquipStation, readonly CostumeSlot[]> = {
-  boutique: ['top', 'bottom', 'bag', 'hat'],
+  boutique: ['top', 'bottom', 'bag', 'acc', 'hat'],
   salon: ['skin', 'hair'],
 };
 
