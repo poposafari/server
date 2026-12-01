@@ -82,6 +82,39 @@ describe('costume master files', () => {
     expect(palette.size).toBeGreaterThan(0);
     expect(parseVehicleRows(readCsv('vehicle.csv')).size).toBeGreaterThan(0);
   });
+
+  it('has the costume expansion rows', () => {
+    const palette = parsePaletteRows(readCsv('palette.csv'));
+    const all = Array.from(parseCostumeRows(readCsv('costume.csv'), palette).values());
+    const firstDefaults = new Set([
+      'skin_0001',
+      'hair_0001',
+      'hair_0002',
+      'hair_0003',
+      'hair_0004',
+      'hair_0005',
+      'top_0001',
+      'top_0002',
+      'bottom_0001',
+      'bottom_0002',
+      'bag_0001',
+      'bag_0002',
+    ]);
+    expect(all).toHaveLength(71);
+    expect(all.filter((c) => c.price === 1000)).toHaveLength(36);
+    expect(all.filter((c) => c.isDefault && !firstDefaults.has(c.id))).toHaveLength(22);
+    const accs = all.filter((c) => c.slot === 'acc');
+    expect(accs).toHaveLength(10);
+    expect(accs.every((c) => !c.coversHair)).toBe(true);
+    ['hair_0011', 'hair_0017'].forEach((id) => {
+      expect(all.find((c) => c.id === id)).toMatchObject({
+        ramps: 0,
+        defaultA: null,
+        defaultB: null,
+        isDefault: true,
+      });
+    });
+  });
 });
 
 describe('parsePaletteRows', () => {
