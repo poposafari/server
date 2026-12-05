@@ -35,12 +35,11 @@ export class SafariController {
   // catchWild: 트랜잭션 결합 기록(service의 auditTx). req.audit 세팅하지 않음(중복 방지).
   catchWild = async (req: Request, res: Response) => {
     const { uid } = req.params as unknown as SafariTargetParams;
-    const { ballId, spawnTile } = req.body as CatchWildInput;
+    const { ballId } = req.body as CatchWildInput;
     const data = await this.service.catchWild(
       req.authId!,
       uid,
       ballId,
-      spawnTile ?? null,
       req.receivedAt ?? Date.now(),
       req.ip,
     );

@@ -105,7 +105,6 @@ POKEMON_MAPPING: list[tuple[str, str | None, any]] = [
     ("rate_male",    "rate.male",     _float),
     ("rate_female",  "rate.female",   _float),
     ("skills",       "skills",        _list),
-    ("spawn",        "spawn",         _list),
     ("tier",         "rank",          _str),
     ("type1",        "type1",         _str),
     ("type2",        "type2",         _str),
@@ -218,10 +217,125 @@ def convert(name: str) -> None:
     print(f"[OK] {csv_path.name} → {json_path}  ({len(result)} entries)")
 
 
+TIMES = ["dawn", "day", "dusk", "night"]
+WEATHERS = ["sunny", "rainy", "stormy", "foggy", "snowy", "windy"]
+ANY_BIOME = "*"
+TIER_WEIGHT_TOTAL = 1_000_000
+
+
+def _read_rows(name: str) -> list[dict]:
+    with open(MASTER_DIR / f"{name}.csv", newline="", encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def _write_json(name: str, data, count: int) -> None:
+    json_path = CLIENT_MASTER_DIR / f"{name}.json"
+    CLIENT_MASTER_DIR.mkdir(parents=True, exist_ok=True)
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    print(f"[OK] {name}.csv → {json_path}  ({count} entries)")
+
+
+def _load_tiers() -> list[dict]:
+    tiers = []
+    for i, row in enumerate(_read_rows("tier"), start=2):
+        tier, weight = row["id"].strip(), row["weight"].strip()
+        if not tier or not weight.isdigit():
+            sys.exit(f"[ERROR] tier.csv line {i}: invalid row {tier},{weight}")
+        tiers.append({"id": tier, "weight": int(weight)})
+    if len({t["id"] for t in tiers}) != len(tiers):
+        sys.exit("[ERROR] tier.csv: duplicated tier")
+    total = sum(t["weight"] for t in tiers)
+    if total != TIER_WEIGHT_TOTAL:
+        sys.exit(f"[ERROR] tier.csv: weights sum to {total}, expected {TIER_WEIGHT_TOTAL}")
+    return tiers
+
+
+def _expand(value: str, allowed: list[str] | None, field: str, line: int) -> list[str]:
+    s = value.strip()
+    if s == "*":
+        return list(allowed) if allowed else [ANY_BIOME]
+    parts = [p.strip() for p in s.split("|")]
+    if any(p == "" for p in parts):
+        sys.exit(f"[ERROR] spawn.csv line {line}: empty {field} in \"{value}\"")
+    if len(set(parts)) != len(parts):
+        sys.exit(f"[ERROR] spawn.csv line {line}: duplicated {field} in \"{value}\"")
+    if allowed:
+        bad = [p for p in parts if p not in allowed]
+        if bad:
+            sys.exit(f"[ERROR] spawn.csv line {line}: unknown {field} {', '.join(bad)}")
+    return parts
+
+
+def _level(value: str, field: str, line: int) -> int:
+    s = value.strip()
+    if not s.isdigit() or not 1 <= int(s) <= 100:
+        sys.exit(f"[ERROR] spawn.csv line {line}: invalid {field} \"{value}\"")
+    return int(s)
+
+
+def convert_tier() -> None:
+    tiers = _load_tiers()
+    _write_json("tier", tiers, len(tiers))
+
+
+def convert_spawn() -> None:
+    tier_names = {t["id"] for t in _load_tiers()}
+    pokemon_tier = {_pad4_or_str(r["id"]): r["tier"].strip() for r in _read_rows("pokemon")}
+    seen: dict[tuple[str, str, str], set[str]] = {}
+    result = []
+
+    for line, row in enumerate(_read_rows("spawn"), start=2):
+        pid = _pad4_or_str(row["id"])
+        tier = pokemon_tier.get(pid)
+        if tier is None:
+            sys.exit(f"[ERROR] spawn.csv line {line}: unknown pokemon {row['id']}")
+        if tier not in tier_names:
+            sys.exit(f"[ERROR] spawn.csv line {line}: pokemon {row['id']} has tier {tier} missing in tier.csv")
+        min_level = _level(row["minLevel"], "minLevel", line)
+        max_level = _level(row["maxLevel"], "maxLevel", line)
+        if min_level > max_level:
+            sys.exit(f"[ERROR] spawn.csv line {line}: minLevel {min_level} > maxLevel {max_level}")
+
+        times = _expand(row["time"], TIMES, "time", line)
+        weathers = _expand(row["weather"], WEATHERS, "weather", line)
+        biomes = _expand(row["biome"], None, "biome", line)
+
+        for t in times:
+            for w in weathers:
+                used = seen.setdefault((t, w, pid), set())
+                for b in biomes:
+                    clash = b in used or (used if b == ANY_BIOME else ANY_BIOME in used)
+                    if clash:
+                        sys.exit(f"[ERROR] spawn.csv line {line}: pokemon {row['id']} already spawns at {t}/{w}/{b}")
+                    used.add(b)
+
+        result.append({
+            "id": pid,
+            "time": times,
+            "weather": weathers,
+            "biome": biomes,
+            "minLevel": min_level,
+            "maxLevel": max_level,
+        })
+
+    _write_json("spawn", result, len(result))
+
+
+SPECIAL_CONVERTERS: dict[str, Callable[[], None]] = {
+    "tier": convert_tier,
+    "spawn": convert_spawn,
+}
+
+
 def main() -> None:
-    targets = sys.argv[1:] if len(sys.argv) > 1 else list(MAPPINGS.keys())
+    targets = sys.argv[1:] if len(sys.argv) > 1 else list(MAPPINGS.keys()) + list(SPECIAL_CONVERTERS.keys())
     for name in targets:
-        convert(name)
+        special = SPECIAL_CONVERTERS.get(name)
+        if special:
+            special()
+        else:
+            convert(name)
 
 
 if __name__ == "__main__":

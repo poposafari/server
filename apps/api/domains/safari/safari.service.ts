@@ -49,7 +49,6 @@ import {
   S000_REWARD_TICKET_ID,
   S000_REWARD_TICKET_QUANTITY,
   SAFARI_ENTRY_BALL_ID,
-  PokemonSpawnTile,
   PokemonData,
 } from '@poposerver/lib/types';
 import { AppError } from '@poposerver/lib/utils/error';
@@ -219,7 +218,6 @@ export class SafariService {
     authId: string,
     uid: string,
     ballId: BallId,
-    spawnTile: PokemonSpawnTile | null,
     receivedAt: number,
     ip?: string,
   ): Promise<{
@@ -270,7 +268,7 @@ export class SafariService {
     if (!wild) {
       await this.consumeBall(db, accountId, ballId, ownedBall.quantity);
 
-      this.auditCatchAttempt(accountId, mapId, uid, null, ballId, spawnTile, ip);
+      this.auditCatchAttempt(accountId, mapId, uid, null, ballId, ip);
       this.auditCatchFail(accountId, mapId, uid, null, 'expired', ip);
       return { result: 'flee' };
     }
@@ -330,7 +328,7 @@ export class SafariService {
       partyBonus = this.calculatePartyBonus(bonusData);
     }
 
-    this.auditCatchAttempt(accountId, mapId, uid, wild, ballId, spawnTile, ip, partyBonus);
+    this.auditCatchAttempt(accountId, mapId, uid, wild, ballId, ip, partyBonus);
 
     let result: CatchResult;
     if (isS000Starter) {
@@ -343,7 +341,6 @@ export class SafariService {
         pokemonData,
         trainerLevel: userLevelFromExp(userRow?.exp ?? 0),
         lead: partyPokemons[0] ?? null,
-        spawnTile,
       });
       result = this.calculateCatchResult(
         pokemonData.rateCapture,
@@ -652,7 +649,6 @@ export class SafariService {
       pokemonData: PokemonData;
       trainerLevel: number;
       lead: { pokedexId: string; gender: number } | null;
-      spawnTile: PokemonSpawnTile | null;
     },
   ): Promise<number> {
     const { accountId, mapId, wild, pokemonData } = input;
@@ -683,7 +679,7 @@ export class SafariService {
       mapId,
       timeOfDay: gameTime.phase,
       moonPhase: gameTime.moonPhase,
-      spawnTile: input.spawnTile,
+      biome: wild.biome,
     });
   }
 
@@ -693,7 +689,6 @@ export class SafariService {
     uid: string,
     wild: SafariWild | null,
     ballId: BallId,
-    spawnTile: PokemonSpawnTile | null,
     ip?: string,
     partyBonus?: number,
   ): void {
@@ -704,7 +699,7 @@ export class SafariService {
         mapId,
         wildUid: uid,
         ballId,
-        spawnTile,
+        biome: wild?.biome ?? null,
         pokedexId: wild?.pokedexId ?? null,
         level: wild?.level ?? null,
         isShiny: wild?.isShiny ?? null,

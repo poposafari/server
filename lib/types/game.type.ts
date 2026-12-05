@@ -99,26 +99,8 @@ export enum MapWildState {
   MOVING = 'MOVING',
 }
 
-export interface MapWildEntry {
-  id: string;
-  weight: number;
-  levelMin: number;
-  levelMax: number;
-}
-
-export interface MapWildWeather {
-  sunny: MapWildEntry[];
-  rainy: MapWildEntry[];
-  stormy: MapWildEntry[];
-  foggy: MapWildEntry[];
-}
-
 export interface MapWildData {
   max: number;
-  dawn: MapWildWeather;
-  day: MapWildWeather;
-  dusk: MapWildWeather;
-  night: MapWildWeather;
 }
 
 export interface MapItemEntry {
@@ -139,6 +121,7 @@ export interface MapData {
   cost: number;
   item: MapItemData;
   wild: MapWildData;
+  biomes: string[];
   entry: { x: number; y: number } | null;
 }
 
@@ -152,7 +135,6 @@ export type PokemonTier =
   | 'epic'
   | 'unique'
   | 'legendary';
-export type PokemonSpawnTile = 'land' | 'water';
 export type GrowthGroup =
   | 'fast'
   | 'medium_fast'
@@ -237,7 +219,6 @@ export interface PokemonData {
   rateFlee: number;
   rateMale: number;
   skills: string[];
-  spawn: PokemonSpawnTile[];
   tier: PokemonTier;
   type1: PokemonType;
   type2: PokemonType | null;

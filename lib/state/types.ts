@@ -38,6 +38,7 @@ export interface SafariWild {
   mud: boolean;
   balm: boolean;
   turn: number;
+  biome: string | null;
   expiresAt?: number;
 }
 

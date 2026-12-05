@@ -32,6 +32,7 @@ export function auditWildSpawn(params: {
         level: w.level,
         gender: w.gender,
         isShiny: w.isShiny,
+        biome: w.biome ?? null,
         // 디스폰 예정 시각(epoch ms). null이면 TTL 없음(shiny/s000) → 만료로 사라지지 않는다.
         expiresAt: w.expiresAt ?? null,
         ttlMs: w.expiresAt ? w.expiresAt - Date.now() : null,

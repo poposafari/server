@@ -1,9 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
-import { CostumeData, ItemData, MapData, PaletteData, PokemonData } from 'lib/types';
+import { CostumeData, ItemData, MapData, PaletteData, PokemonData, TimeOfDay, Weather } from '../types';
 import { logger } from './logger';
 import { parseCostumeRows, parsePaletteRows, parseVehicleRows } from './costume-master';
+import { buildSpawnTable, parseTierRows, SpawnTable } from './spawn-rule';
 
 /**
  * Python 스타일의 리스트 문자열("['a', 'b']")을 JS 배열로 변환
@@ -41,6 +42,7 @@ class MasterDataService {
   private palette: Map<string, PaletteData> = new Map();
 
   private costumes: Map<string, CostumeData> = new Map();
+  private spawnTable: SpawnTable = { tiers: [], byKey: new Map() };
   private isLoaded = false;
 
   constructor() {}
@@ -60,6 +62,7 @@ class MasterDataService {
 
       this.loadItems(path.join(baseDir, 'item.csv'));
       this.loadPokemons(path.join(baseDir, 'pokemon.csv'));
+      this.loadSpawnTable(baseDir);
       this.loadMapJson(baseDir);
       this.palette = parsePaletteRows(this.readCsv(path.join(baseDir, 'palette.csv')));
       this.costumes = parseCostumeRows(
@@ -134,30 +137,9 @@ class MasterDataService {
       const id = path.basename(file, '.json');
       const data = JSON.parse(fs.readFileSync(path.join(mapDir, file), 'utf-8'));
       const entry = entryRaw[id] ? { x: entryRaw[id].x, y: entryRaw[id].y } : null;
-      if (data.type === 'safari' && data.wild) {
-        const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
-        const WEATHERS = ['sunny', 'rainy', 'stormy', 'foggy'] as const;
-        for (const t of TIMES) {
-          for (const w of WEATHERS) {
-            const pool = data.wild[t]?.[w] ?? [];
-            for (const entry of pool) {
-              const { id: pid, levelMin, levelMax } = entry;
-              if (
-                typeof levelMin !== 'number' ||
-                typeof levelMax !== 'number' ||
-                !Number.isInteger(levelMin) ||
-                !Number.isInteger(levelMax) ||
-                levelMin < 1 ||
-                levelMax > 100 ||
-                levelMin > levelMax
-              ) {
-                throw new Error(
-                  `Invalid wild level range for map ${id} (${t}/${w}, id=${pid}): levelMin=${levelMin}, levelMax=${levelMax}`,
-                );
-              }
-            }
-          }
-        }
+      const biomes = data.biomes ?? [];
+      if (!Array.isArray(biomes) || biomes.some((b: unknown) => typeof b !== 'string')) {
+        throw new Error(`Invalid biomes for map ${id}: ${JSON.stringify(data.biomes)}`);
       }
       this.maps.set(id, {
         id,
@@ -165,10 +147,22 @@ class MasterDataService {
         type: data.type,
         cost: data.cost,
         item: data.item,
-        wild: data.wild,
+        wild: { max: data.wild?.max ?? 0 },
+        biomes,
         entry,
       } as MapData);
     }
+  }
+
+  private loadSpawnTable(baseDir: string): void {
+    const tiers = parseTierRows(this.readCsv(path.join(baseDir, 'tier.csv')));
+    this.spawnTable = buildSpawnTable(
+      this.readCsv(path.join(baseDir, 'spawn.csv')),
+      tiers,
+      Object.values(TimeOfDay),
+      Object.values(Weather),
+      (pokedexId) => this.getPokemon(pokedexId)?.tier,
+    );
   }
 
   private readCsv(filePath: string): any[] {
@@ -200,6 +194,10 @@ class MasterDataService {
 
   public getAllPokemonIds(): string[] {
     return Array.from(this.pokemons.keys());
+  }
+
+  public getSpawnTable(): SpawnTable {
+    return this.spawnTable;
   }
 
   public getMap(id: string): MapData | undefined {

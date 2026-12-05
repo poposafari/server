@@ -7,25 +7,22 @@ import {
   S000_MAP_ID,
   S000_STARTER_LEVEL,
   STARTER_POKEDEX_IDS,
-  type MapWildEntry,
-  type MapWildWeather,
 } from '../types';
 import { MasterData } from './master-data';
-import { rollSafariShiny, rollGender, randomInt, pickWeightedMany, pickOne } from './rng';
+import { rollSafariShiny, rollGender, randomInt, pickOne } from './rng';
+import { rollSpawn } from './spawn-rule';
+
+interface WildSeed {
+  pokedexId: string;
+  levelMin: number;
+  levelMax: number;
+  biome: string | null;
+}
 
 export function randomWildTtlSec(): number {
   return randomInt(SAFARI_WILD_TTL_MIN_SEC, SAFARI_WILD_TTL_MAX_SEC);
 }
 
-/**
- * 사파리 맵의 wild 풀에서 count개를 롤링해 SafariWild[]를 생성.
-
- *
- * @param mapId 대상 사파리 맵 id
- * @param count 생성 개수
- * @param timeOfDay wild 풀 선택
- * @param weather wild 풀 선택
- */
 export function generateWildBatch(
   mapId: string,
   count: number,
@@ -37,27 +34,19 @@ export function generateWildBatch(
   const targetMap = MasterData.getMap(mapId);
   if (!targetMap) return [];
 
-  const selected: { pokedexId: string; levelMin: number; levelMax: number }[] =
+  const selected: WildSeed[] =
     mapId === S000_MAP_ID
       ? STARTER_POKEDEX_IDS.map((id) => ({
           pokedexId: id,
           levelMin: S000_STARTER_LEVEL,
           levelMax: S000_STARTER_LEVEL,
+          biome: null,
         }))
-      : (() => {
-          const wildPool = targetMap.wild[timeOfDay]?.[weather as keyof MapWildWeather] ?? [];
-          if (wildPool.length === 0) return [];
-          const weights = wildPool.map((e) => e.weight);
-          return pickWeightedMany<MapWildEntry>(wildPool, weights, count).map((e) => ({
-            pokedexId: e.id,
-            levelMin: e.levelMin,
-            levelMax: e.levelMax,
-          }));
-        })();
+      : rollSpawnMany(targetMap.biomes, count, timeOfDay, weather);
 
   if (selected.length === 0) return [];
 
-  return selected.map(({ pokedexId, levelMin, levelMax }) => {
+  return selected.map(({ pokedexId, levelMin, levelMax, biome }) => {
     const pokemonData = MasterData.getPokemon(pokedexId);
     const gender = pokemonData ? rollGender(pokemonData.rateMale, pokemonData.rateFemale) : 0;
     const nature = pickOne(PokemonNatural);
@@ -76,6 +65,28 @@ export function generateWildBatch(
       mud: false,
       balm: false,
       turn: 1,
+      biome,
     };
   });
+}
+
+function rollSpawnMany(
+  biomes: readonly string[],
+  count: number,
+  timeOfDay: TimeOfDay,
+  weather: Weather,
+): WildSeed[] {
+  const table = MasterData.getSpawnTable();
+  const result: WildSeed[] = [];
+  for (let i = 0; i < count; i++) {
+    const pick = rollSpawn(table, biomes, timeOfDay, weather);
+    if (!pick) continue;
+    result.push({
+      pokedexId: pick.pokedexId,
+      levelMin: pick.minLevel,
+      levelMax: pick.maxLevel,
+      biome: pick.biome,
+    });
+  }
+  return result;
 }

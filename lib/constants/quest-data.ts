@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 import { MasterData } from '../utils/master-data';
+import { listSpawnCandidates } from '../utils/spawn-rule';
 import { logger } from '../utils/logger';
 import {
   buildCatchProSpecies,
+  catchProBiomes,
   parseCatchProConfig,
   type CatchProConfig,
   type CatchProSpecies,
@@ -49,7 +51,7 @@ export function initQuestData(options: { useDevData?: boolean } = {}): void {
     (itemId) => !!MasterData.getItem(itemId),
   );
   catchProSpecies = buildCatchProSpecies(
-    MasterData.getAllMaps(),
+    listSpawnCandidates(MasterData.getSpawnTable(), catchProBiomes(MasterData.getAllMaps())),
     (pokedexId) => MasterData.getPokemon(pokedexId)?.tier,
   );
 

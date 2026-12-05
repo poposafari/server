@@ -28,7 +28,6 @@ export type UseItemWildInput = z.infer<typeof useItemWildSchema>;
 
 export const catchWildSchema = z.object({
   ballId: z.enum(BALL_IDS as [BallId, ...BallId[]]),
-  spawnTile: z.enum(['land', 'water']).optional(),
 });
 
 export type CatchWildInput = z.infer<typeof catchWildSchema>;

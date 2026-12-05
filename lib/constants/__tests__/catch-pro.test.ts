@@ -1,6 +1,8 @@
-import type { MapData, MapWildEntry, PokemonTier } from '../../types';
+import type { PokemonTier } from '../../types';
+import type { SpawnCandidate } from '../../utils/spawn-rule';
 import {
   buildCatchProSpecies,
+  catchProBiomes,
   catchProCompletedToday,
   drawCatchPro,
   parseCatchProConfig,
@@ -167,31 +169,10 @@ describe('starForTier', () => {
   });
 });
 
-type MapFixture = Pick<MapData, 'id' | 'type' | 'wild'>;
-
-const entry = (id: string, levelMin: number, levelMax: number): MapWildEntry => ({
-  id,
-  weight: 1,
-  levelMin,
-  levelMax,
-});
-
-const weatherOf = (sunny: MapWildEntry[] = []) => ({ sunny, rainy: [], stormy: [], foggy: [] });
-
-const mapOf = (
-  id: string,
-  type: MapData['type'],
-  wild: Partial<Record<'dawn' | 'day' | 'dusk' | 'night', MapWildEntry[]>> = {},
-): MapFixture => ({
-  id,
-  type,
-  wild: {
-    max: 10,
-    dawn: weatherOf(wild.dawn),
-    day: weatherOf(wild.day),
-    dusk: weatherOf(wild.dusk),
-    night: weatherOf(wild.night),
-  },
+const entry = (pokedexId: string, minLevel: number, maxLevel: number): SpawnCandidate => ({
+  pokedexId,
+  minLevel,
+  maxLevel,
 });
 
 const TIERS: Record<string, PokemonTier> = {
@@ -209,20 +190,14 @@ const TIERS: Record<string, PokemonTier> = {
 const tierOf = (id: string) => TIERS[id];
 
 describe('buildCatchProSpecies', () => {
-  test('s000·사파리 아닌 맵·하이픈 폼·unique·legendary를 뺀다', () => {
+  test('하이픈 폼·unique·legendary를 뺀다', () => {
     const species = buildCatchProSpecies(
       [
-        mapOf('s000', 'safari', { day: [entry('0001', 1, 5)] }),
-        mapOf('p001', 'plaza', { day: [entry('0002', 1, 5)] }),
-        mapOf('s001', 'safari', {
-          day: [
-            entry('0003', 1, 5),
-            entry('0585-winter', 1, 5),
-            entry('0007', 1, 5),
-            entry('0008', 1, 5),
-            entry('0004', 1, 5),
-          ],
-        }),
+        entry('0003', 1, 5),
+        entry('0585-winter', 1, 5),
+        entry('0007', 1, 5),
+        entry('0008', 1, 5),
+        entry('0004', 1, 5),
       ],
       tierOf,
     );
@@ -230,41 +205,23 @@ describe('buildCatchProSpecies', () => {
   });
 
   test('지역폼 0019_alola는 남긴다', () => {
-    const species = buildCatchProSpecies(
-      [mapOf('s001', 'safari', { day: [entry('0019_alola', 1, 5)] })],
-      tierOf,
-    );
+    const species = buildCatchProSpecies([entry('0019_alola', 1, 5)], tierOf);
     expect(species).toEqual([{ pokedexId: '0019_alola', star: 1, levelMax: 5 }]);
   });
 
   test('levelMax는 모든 출현 중 가장 큰 값이다', () => {
-    const species = buildCatchProSpecies(
-      [
-        mapOf('s001', 'safari', { day: [entry('0001', 5, 15)] }),
-        mapOf('s002', 'safari', { night: [entry('0001', 10, 20)] }),
-      ],
-      tierOf,
-    );
+    const species = buildCatchProSpecies([entry('0001', 5, 15), entry('0001', 10, 20)], tierOf);
     expect(species).toEqual([{ pokedexId: '0001', star: 1, levelMax: 20 }]);
   });
 
   test('티어를 모르는 종은 뺀다', () => {
-    const species = buildCatchProSpecies(
-      [mapOf('s001', 'safari', { day: [entry('9999', 1, 5), entry('0001', 1, 5)] })],
-      tierOf,
-    );
+    const species = buildCatchProSpecies([entry('9999', 1, 5), entry('0001', 1, 5)], tierOf);
     expect(species.map((s) => s.pokedexId)).toEqual(['0001']);
   });
 
   test('티어에 맞는 별을 붙이고 pokedexId 오름차순으로 돌려준다', () => {
     const species = buildCatchProSpecies(
-      [
-        mapOf('s001', 'safari', {
-          dawn: [entry('0006', 1, 5)],
-          dusk: [entry('0002', 1, 5), entry('0003', 1, 5)],
-          night: [entry('0005', 1, 5)],
-        }),
-      ],
+      [entry('0006', 1, 5), entry('0002', 1, 5), entry('0003', 1, 5), entry('0005', 1, 5)],
       tierOf,
     );
     expect(species.map((s) => [s.pokedexId, s.star])).toEqual([
@@ -447,5 +404,23 @@ describe('catchProCompletedToday', () => {
     expect(catchProCompletedToday({ completedDate: null, completedCount: 0 }, '2026-11-03')).toBe(
       0,
     );
+  });
+});
+
+describe('catchProBiomes', () => {
+  const map = (id: string, type: 'safari' | 'plaza', biomes: string[]) => ({ id, type, biomes });
+
+  test('s000·plaza를 빼고 사파리 맵 바이옴과 * 를 모은다', () => {
+    const biomes = catchProBiomes([
+      map('s000', 'safari', ['beach']),
+      map('p001', 'plaza', ['town']),
+      map('s001', 'safari', ['forest', 'lake']),
+      map('s002', 'safari', ['lake']),
+    ]);
+    expect([...biomes].sort()).toEqual(['*', 'forest', 'lake']);
+  });
+
+  test('바이옴 있는 사파리 맵이 없으면 * 도 넣지 않는다', () => {
+    expect(catchProBiomes([map('s001', 'safari', [])]).size).toBe(0);
   });
 });

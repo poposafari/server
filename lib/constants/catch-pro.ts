@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { S000_MAP_ID, type MapData, type PokemonTier } from '../types';
+import { ANY_BIOME, type SpawnCandidate } from '../utils/spawn-rule';
 import { isWithinCatchLevelCap } from '../utils/user-exp-curve';
 import { USER_LEVEL_MAX, USER_LEVEL_MIN } from './user-level';
 import { parseQuestData, questRewardSchema, type QuestRewardItem } from './quest-reward';
@@ -92,9 +93,6 @@ export function parseCatchProConfig(
   return parseQuestData(schema, raw, 'catch-pro config');
 }
 
-const CATCH_PRO_TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
-const CATCH_PRO_WEATHERS = ['sunny', 'rainy', 'stormy', 'foggy'] as const;
-
 export type CatchProRng = () => number;
 
 export interface CatchProSpecies {
@@ -103,29 +101,34 @@ export interface CatchProSpecies {
   levelMax: number;
 }
 
+export function catchProBiomes(
+  maps: readonly Pick<MapData, 'id' | 'type' | 'biomes'>[],
+): Set<string> {
+  const biomes = new Set<string>();
+  for (const map of maps) {
+    if (map.type !== 'safari' || map.id === S000_MAP_ID) continue;
+    for (const biome of map.biomes) biomes.add(biome);
+  }
+  if (biomes.size > 0) biomes.add(ANY_BIOME);
+  return biomes;
+}
+
 export function buildCatchProSpecies(
-  maps: readonly Pick<MapData, 'id' | 'type' | 'wild'>[],
+  candidates: readonly SpawnCandidate[],
   tierOf: (pokedexId: string) => PokemonTier | undefined,
 ): CatchProSpecies[] {
   const byId = new Map<string, CatchProSpecies>();
-  for (const map of maps) {
-    if (map.type !== 'safari' || map.id === S000_MAP_ID) continue;
-    for (const time of CATCH_PRO_TIMES) {
-      for (const weather of CATCH_PRO_WEATHERS) {
-        for (const { id, levelMax } of map.wild?.[time]?.[weather] ?? []) {
-          if (id.includes('-')) continue;
-          const known = byId.get(id);
-          if (known) {
-            known.levelMax = Math.max(known.levelMax, levelMax);
-            continue;
-          }
-          const tier = tierOf(id);
-          const star = tier === undefined ? null : starForTier(tier);
-          if (star === null) continue;
-          byId.set(id, { pokedexId: id, star, levelMax });
-        }
-      }
+  for (const { pokedexId, maxLevel } of candidates) {
+    if (pokedexId.includes('-')) continue;
+    const known = byId.get(pokedexId);
+    if (known) {
+      known.levelMax = Math.max(known.levelMax, maxLevel);
+      continue;
     }
+    const tier = tierOf(pokedexId);
+    const star = tier === undefined ? null : starForTier(tier);
+    if (star === null) continue;
+    byId.set(pokedexId, { pokedexId, star, levelMax: maxLevel });
   }
   return [...byId.values()].sort((a, b) => (a.pokedexId < b.pokedexId ? -1 : 1));
 }
